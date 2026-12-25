@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>牛レース</title>
+<meta name="description" content="左右の親指で2頭の牛を操り、足並みをそろえて駆け抜ける3Dレース。">
+<meta name="theme-color" content="#c9252d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="牛レース / Bullock Cart Race">
+<meta property="og:description" content="Two thumbs, two bulls. Match their steps!">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://techgymjp.github.io/karapan/">
+<meta property="og:image" content="https://techgymjp.github.io/karapan/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c9252d'/%3E%3Cpath d='M20 30C8 28 8 14 12 9c2 8 6 11 14 12zM44 30c12-2 12-16 8-21-2 8-6 11-14 12z' fill='%23fff1cf'/%3E%3Cpath d='M18 26q14-10 28 0l-5 22q-9 12-18 0z' fill='%23f2b632'/%3E%3C/svg%3E">
+<link rel="modulepreload" href="lib/three.module.min.js">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app" data-screen="title">
+  <canvas id="view"></canvas>
+  <div id="pad"><i></i><i></i></div>
+
+  <section id="title">
+    <h1 class="txt" data-t="title">牛レース</h1>
+    <div class="row">
+      <button id="start" class="main" disabled data-t="load">読み込み中…</button>
+      <button id="how" data-t="how">遊び方</button>
+    </div>
+    <select id="lang" aria-label="Language"></select>
+  </section>
+
+  <section id="howto" class="txt">
+    <h2 data-t="how">遊び方</h2>
+    <ul>
+      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h5"></li>
+      <li class="pc" data-t="pc"></li>
+    </ul>
+    <button id="back" class="main" data-t="back">もどる</button>
+  </section>
+
+  <section id="result">
+    <dl class="txt">
+      <div><dt data-t="time">タイム</dt><dd id="rTime"></dd></div>
+      <div><dt data-t="sync">足並みがそろった時間</dt><dd id="rSync"></dd></div>
+    </dl>
+    <div class="row">
+      <button id="again" class="main" data-t="again">もう1本</button>
+      <button id="share" data-t="share">シェア</button>
+      <button id="home" data-t="home">タイトルへ</button>
+    </div>
+  </section>
+  <p id="toast" role="status"></p>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
