@@ -72,7 +72,7 @@ dd{margin:0;font-size:calc(var(--u)*8.5);line-height:1.12;font-weight:900;color:
 #shelf button.on{border-color:var(--gold);outline:3px solid var(--gold);outline-offset:1px}
 #shelf button.lock{background:rgba(255,246,224,.16)!important;color:#fff6e0;border-style:dashed}
 #wins{margin:0;max-width:calc(var(--u)*92);text-align:center;font-size:clamp(13px,calc(var(--u)*3.6),20px);line-height:1.35;background:rgba(58,23,16,.86);border-radius:10px;padding:6px 14px}
-#toast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);margin:0;padding:12px 24px;border-radius:12px;background:var(--ink);font-size:18px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:absolute;z-index:9;width:max-content;max-width:88%;text-align:center;left:50%;top:45%;transform:translate(-50%,-50%);margin:0;padding:12px 24px;border-radius:12px;background:#fff6e0;color:#3a1710;font-weight:700;box-shadow:0 4px 18px #0008;font-size:18px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 
 /* 走っている間の表示。相手との差と、2組の進み（赤が自分、緑が相手） */
@@ -93,10 +93,10 @@ dd{margin:0;font-size:calc(var(--u)*8.5);line-height:1.12;font-weight:900;color:
 /* 挑戦状・一時停止・やり直し */
 .panel{flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*4);background:rgba(58,23,16,.72);text-align:center}
 #redo{justify-content:flex-end;background:none}
-[data-screen=invite] #invite,[data-screen=pause] #pause,[data-screen=redo] #redo{display:flex}
+[data-screen=invite] #invite,[data-screen=done1] #done1,[data-screen=pause] #pause,[data-screen=redo] #redo{display:flex}
 .panel h2{margin:0;font-size:calc(var(--u)*9);line-height:1.25;font-weight:900;color:#fff6e0;text-shadow:0 .04em 0 var(--red),0 .08em .14em rgba(40,14,8,.7)}
 .panel p{margin:0;max-width:34em;font-size:clamp(15px,calc(var(--u)*4.6),26px);line-height:1.45}
-#vtime{font-size:calc(var(--u)*18);line-height:1.1;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 .05em .1em rgba(40,14,8,.7)}
+#vtime,#dtime{font-size:calc(var(--u)*18);line-height:1.1;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 .05em .1em rgba(40,14,8,.7)}
 #stop{display:none;position:absolute;left:var(--side);top:calc(var(--u)*4);width:48px;padding:0;background:rgba(255,246,224,.85);box-shadow:none}
 #stop::before{content:"";display:block;width:14px;height:16px;margin:auto;border:solid var(--ink);border-width:0 5px;box-sizing:border-box}
 [data-screen=race] #stop{display:block}

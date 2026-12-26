@@ -374,26 +374,34 @@ function shelf() {
 }
 const dailyLabel = () => { const v = daily.get(); $('daily').textContent = tr('daily') + (v ? (v.time ? ' ✓ ' + seconds(v.time, 2) : ' ✓') : ''); };
 $('daily').onclick = () => {
-  if (!ready || busy) return; if (daily.get()) { toast(tr('dcome')); return; }
+  if (!ready || busy) return; const v = daily.get();
+  if (v && v.time) { $('dtime').textContent = seconds(v.time, 2); show('done1'); return; } // 走り終えた日は、記録と「挑戦状を送る」を出す
+  if (v) { toast(tr('dcome')); return; }
   go(FIRST, { d: today() });
 };
 $('deco').onclick = () => { if (!ready) return; shelf(); foe.root.visible = false; show('closet'); };
 $('done').onclick = () => { foe.root.visible = true; show('title'); };
 $('save').onclick = () => { if (!photo) return; const a = document.createElement('a'); a.href = photoURL; a.download = `karapan-${round + 1}.jpg`; a.click(); };
-$('share').onclick = async () => {
+const letterText = (time) => tr('cmsg', { s: seconds(time, 2) }) + ' #techgym', letterURL = (d, time) => SHARE_URL + '?vs=' + letterCode(d, time);
+$('dsend').onclick = () => { const v = daily.get(); if (v && v.time) send(letterText(v.time), letterURL(v.day, v.time)); else show('title'); };
+$('dback').onclick = () => show('title');
+$('share').onclick = () => {
   // 今日の2頭でゴールしたら、自分の記録に挑める URL を付ける。挑戦状で負けたときは、もとの記録をそのまま回す
   const mine = day && !race.lost ? race.time : 99, top = Math.min(mine, vs ? vs.time : 99), dare = day && top < 99;
-  const url = dare ? SHARE_URL + '?vs=' + letterCode(day, top) : SHARE_URL;
-  const text = (dare ? tr('cmsg', { s: seconds(top, 2) }) : day ? tr('dmsg', { s: '–' }) : tr(duo ? 'duomsg' : 'msg', { n: won, s: seconds(syncSum) }) + (redos ? ' ' + tr('redos', { n: redos }) : '')) + ' #techgym';
+  const url = dare ? letterURL(day, top) : SHARE_URL;
+  const text = dare ? letterText(top) : (day ? tr('dmsg', { s: '–' }) : tr(duo ? 'duomsg' : 'msg', { n: won, s: seconds(syncSum) }) + (redos ? ' ' + tr('redos', { n: redos }) : '')) + ' #techgym';
+  send(text, url);
+};
+async function send(text, url) {
   if (NATIVE) { await shareNative(text, url); return; }
   if (navigator.share && TOUCH) {
     const f = photo && new File([photo], 'karapan.jpg', { type: 'image/jpeg' }), withPhoto = { text: text + '\n' + url, files: [f] }; // 写真を添えられる端末では一緒に送る
     if (f && navigator.canShare?.(withPhoto)) { try { await navigator.share(withPhoto); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(text + '\n' + url); toast(tr('copied')); }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast(tr('copied'), 3500); }
   catch (e) { location.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url); }
-};
+}
 // アプリ：Android の共有メニュー。写真は端末の一時フォルダに置いて添える
 async function shareNative(text, url) {
   const Share = plugin('Share'), Files = plugin('Filesystem'); if (!Share) return; let files;
@@ -403,7 +411,7 @@ async function shareNative(text, url) {
   } catch (e) { files = undefined; }
   try { await Share.share(files ? { title: tr('title'), text: text + '\n' + url, files } : { title: tr('title'), text, url }); } catch (e) { /* 取りやめ */ }
 }
-let toastT = 0; function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
+let toastT = 0; function toast(s, ms = 1600) { const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && app.dataset.screen === 'result' && document.activeElement?.tagName !== 'BUTTON') $('again').click(); });
 
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) { if (paused) resume(); else pause(); } });
@@ -412,7 +420,7 @@ if (NATIVE) {
   app.dataset.native = 1;
   plugin('App')?.addListener('backButton', () => {
     const s = app.dataset.screen; if (busy) return;
-    if (s === 'race') pause(); else if (s === 'pause') resume(); else if (s === 'howto') $('back').click(); else if (s === 'closet') $('done').click(); else if (s === 'invite') show('title'); else if (s === 'redo') $('redoNo').click(); else plugin('App').exitApp();
+    if (s === 'race') pause(); else if (s === 'pause') resume(); else if (s === 'howto') $('back').click(); else if (s === 'closet') $('done').click(); else if (s === 'invite' || s === 'done1') show('title'); else if (s === 'redo') $('redoNo').click(); else plugin('App').exitApp();
   });
   const a = document.createElement('a'), v = document.createElement('span'), b = document.createElement('button');
   a.target = '_blank'; a.rel = 'noopener'; b.hidden = true; b.onclick = () => ads.privacyForm(); v.textContent = window.APP_VERSION; $('legal').append(v, a, b);
