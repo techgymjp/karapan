@@ -31,9 +31,10 @@ class Bull {
 
 export class Race {
   // kinds: ['hasty','calm'] のように左・右の順
-  constructor(kinds, round = 0, rnd = Math.random) {
+  constructor(kinds, round = 0, rnd = Math.random, stage = T.stage(round)) {
+    this.stage = stage; this.g = T.stages[stage];
     this.bulls = kinds.map((k) => new Bull(k, rnd, T.round.whim(round)));
-    this.turnGain = T.turn.gain * T.round.turn(round);
+    this.turnGain = T.turn.gain * this.g.gain * T.round.turn(round);
     this.bulls[1].phase = 0.35 + rnd() * 0.3;
     this.time = 0; this.dist = 0; this.x = 0; this.heading = 0; this.speed = 0;
     this.synced = false; this.syncRun = 0; this.syncTotal = 0; this.tier = 0;
@@ -68,13 +69,13 @@ export class Race {
 
     const S = T.speed, mean = (a.pace + b.pace) / 2;
     const boost = this.synced ? Math.min(S.boostMax, S.boostNow + S.boostPerSec * Math.floor(this.syncRun)) : 0;
-    const want = S.base * mean * (this.synced ? 1 + boost : S.loose);
-    this.speed += (want - this.speed) * S.response * dt;
+    const want = S.base * this.g.base * mean * (this.synced ? 1 + boost : S.loose);
+    this.speed += (want - this.speed) * S.response * this.g.response * dt;
 
     const U = T.turn, gap = this.paceGap;
     const over = Math.sign(gap) * Math.max(0, Math.abs(gap) - U.dead);
     this.heading += over * this.turnGain * dt;
-    this.heading -= this.heading * (this.synced ? U.straightenSync : U.straighten) * dt;
+    this.heading -= this.heading * (this.synced ? U.straightenSync : U.straighten) * this.g.straighten * dt;
     this.heading = Math.max(-U.max, Math.min(U.max, this.heading));
     this.x += Math.sin(this.heading) * this.speed * dt;
     this.dist += Math.cos(this.heading) * this.speed * this.factor * dt;

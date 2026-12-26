@@ -5,7 +5,7 @@ import { Race, STEP } from './sim.js';
 
 export class Rival {
   constructor(round, rnd = Math.random) {
-    this.race = new Race(rnd() < 0.5 ? ['hasty', 'calm'] : ['calm', 'hasty'], Math.min(3, round), rnd); this.race.safe = true;
+    this.race = new Race(rnd() < 0.5 ? ['hasty', 'calm'] : ['calm', 'hasty'], Math.min(3, round), rnd, T.stage(round)); this.race.safe = true;
     this.goal = T.rival.goal(round) + (rnd() * 2 - 1) * T.rival.luck;
     this.style = (rnd() * 2 - 1) * T.rival.style;       // + 先行型 / - 追い込み型
     this.phi = rnd() * 6.283; this.miss = 0; this.count = 0; this.rnd = rnd; this.seen = [];

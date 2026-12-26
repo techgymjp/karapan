@@ -22,18 +22,46 @@ export function buildWorld(scene, tex, lite) {
   tex.sky.wrapS = THREE.RepeatWrapping;
   const sky = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ map: tex.sky, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
 
+  const uni = { time: { value: 0 }, cheer: { value: 0.3 }, mud: { value: 0 }, teams: { value: new THREE.Vector4() } };
   // 地面：土の道と枯れ草を1枚の中で混ぜる
   for (const t of [tex.dirt, tex.grass]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; }
   const gm = new THREE.MeshLambertMaterial({ map: tex.dirt, depthWrite: false });
   gm.onBeforeCompile = (s) => {
-    s.uniforms.grassMap = { value: tex.grass };
+    s.uniforms.grassMap = { value: tex.grass }; s.uniforms.skyMap = { value: tex.sky }; s.uniforms.mud = uni.mud; s.uniforms.time = uni.time; s.uniforms.teams = uni.teams;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D grassMap;').replace('#include <map_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D grassMap,skyMap; uniform float mud,time; uniform vec4 teams;').replace('#include <map_fragment>', `
       vec3 dirt=texture2D(map,vW*.135).rgb; vec3 big=texture2D(map,vW.yx*.017).rgb; vec3 gr=texture2D(grassMap,vW*.33).rgb;
       float edge=abs(vW.x)-${(W + 0.15).toFixed(2)}+(big.g-.3)*4.+(dirt.g-.3)*1.6;
       float ax=abs(abs(vW.x)-${LX.toFixed(2)}); float rut=smoothstep(.34,.0,abs(ax-.95))*.16+smoothstep(.16,.0,abs(ax-.3))*.14;
       dirt*=(.62+big.g*1.25)*(1.-rut); gr*=.72+big.g*1.1;
-      diffuseColor.rgb*=mix(dirt*1.05,gr*1.15,smoothstep(-.35,.55,edge));`);
+      float side=smoothstep(-.35,.55,edge), pool=0., foam=0., wake=0., wakeX=0., wakeD=0.; gr*=mix(vec3(1.),vec3(.62,1.12,.42),mud);
+      if(mud>.5){ // 水を張った田：盛り上がった泥と、水のたまった所
+        vec3 soft=texture2D(map,vW*.075+.21,2.5).rgb; pool=smoothstep(.60,.44,soft.r*.62+dirt.r*.22+big.g*.35-smoothstep(.5,.0,abs(ax-.95))*.07); side=smoothstep(-.1,.12,abs(vW.x)-${(W + 0.12).toFixed(2)});
+        dirt=mix(vec3(.20,.118,.064)*(.4+dirt.r*2.3),vec3(.15,.092,.05)*(.75+soft.r*.9),pool);
+        for(int i=0;i<2;i++){ // 走った跡：泡立った泥水と、広がる波
+          vec2 c=i==0?teams.xy:teams.zw; float back=vW.y-c.y, dx=abs(vW.x-c.x), life=smoothstep(-1.4,.2,back)*smoothstep(17.,1.,back);
+          float wide=1.15+back*.13; float f=life*smoothstep(wide+.35,wide-.45,dx)*smoothstep(.62,.25,soft.r*.5+dirt.r+back*.022+(1.-life)*.3);
+          foam=max(foam,f); float w=life*smoothstep(1.4,.0,abs(dx-wide-.4)); if(w>wake){ wake=w; wakeX=c.x; wakeD=dx-back*.13; }
+        }
+        dirt=mix(dirt,vec3(.44,.31,.20)*(.55+dirt.r*2.2),foam*.75);
+      }
+      diffuseColor.rgb*=mix(dirt*1.05,gr*1.15,side);`).replace('#include <opaque_fragment>', `
+      if(mud>.5){
+        vec3 v=vec3(vW.x,0.,vW.y)-cameraPosition; float dist=length(v); v/=dist; float calm=1./(1.+dist*.05);
+        vec2 q=vW*1.7+vec2(sin(vW.y*.9+time*.7),sin(vW.x*1.1-time*.6))*1.3; // 重なり合う波
+        vec2 r=(vec2(cos(q.x*1.3+q.y*.6+time*2.1),cos(q.y*1.7-q.x*.5-time*1.8))+.6*vec2(cos(q.x*3.1-q.y*2.2-time*3.3),cos(q.y*3.7+q.x*1.9+time*2.9)))*.045*calm;
+        r+=(texture2D(map,vW*.21+vec2(time*.02,-time*.016),1.).rg-texture2D(map,vW*.19-vec2(time*.018,time*.022)+.37,1.).rg)*.5*calm;
+        r+=vec2(sign(vW.x-wakeX)*1.,.5)*wake*.10*sin(wakeD*9.-time*16.);
+        vec3 n=normalize(vec3(r.x,1.,r.y)), R=reflect(v,n); R.y=abs(R.y)+.001;
+        vec3 sk=textureLod(skyMap,vec2(atan(R.z,-R.x)*.31831,clamp(asin(clamp(R.y,0.,1.))/1.15,.004,.996)),1.).rgb;
+        float hit=(${(W + 1.3).toFixed(2)}-sign(R.x)*vW.x)/max(.001,abs(R.x)), hy=hit*R.y, hz=vW.y+hit*R.z; // 岸の人垣と林の映り込み
+        float who=floor(hz*1.6), rn=fract(sin(who*12.99+sign(R.x)*4.)*43758.5); vec3 folk=mix(vec3(.05,.045,.05),mix(vec3(.42,.07,.05),mix(vec3(.05,.22,.24),vec3(.5,.42,.32),step(.6,rn)),step(.3,rn)),smoothstep(.75,.95,hy));
+        folk=mix(vec3(.06,.12,.025),folk,step(.22,rn)*smoothstep(.0,.3,hy));
+        sk=mix(folk,sk,max(smoothstep(1.55,1.95,hy),smoothstep(60.,110.,hit))); sk=mix(vec3(.09,.12,.06),sk,smoothstep(.015,.075,R.y));
+        float fr=.10+.86*pow(1.-max(0.,dot(-v,n)),2.1);
+        outgoingLight=mix(outgoingLight,sk*vec3(.95,.84,.70)*(.4+.6*min(1.,outgoingLight.r*12.)),fr*(1.-side)*mix(.10,.95,pool)*(1.-foam*.85));
+      }
+      #include <opaque_fragment>`);
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), gm); ground.rotation.x = -Math.PI / 2; ground.renderOrder = -0.5; ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground);
 
@@ -85,8 +113,8 @@ export function buildWorld(scene, tex, lite) {
   const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); cg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); cg.setAttribute('bob', new THREE.Float32BufferAttribute(cb, 2)); cg.setAttribute('ctr', new THREE.Float32BufferAttribute(cn, 3)); cg.setIndex(ci); // ctr: 中心と横のずれ。人と草は常にカメラのほうを向く
   tex.atlas.wrapS = THREE.RepeatWrapping; tex.atlas.anisotropy = 2;
   const cut = (o) => new THREE.MeshBasicMaterial({ map: tex.atlas, alphaTest: 0.42, side: THREE.DoubleSide, ...o });
-  const uni = { time: { value: 0 }, cheer: { value: 0.3 } }, cm = cut({ vertexColors: true });
-  cm.onBeforeCompile = (s) => { s.uniforms.time = uni.time; s.uniforms.cheer = uni.cheer; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 bob; attribute vec3 ctr; uniform float time,cheer;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif(ctr.z!=0.){ vec2 f=normalize(cameraPosition.xz-ctr.xy); transformed.xz=ctr.xy+vec2(f.y,-f.x)*ctr.z; } transformed.y+=bob.x*cheer*.34*abs(sin(time*(5.+bob.x*3.)+bob.y));'); };
+  const cm = cut({ vertexColors: true });
+  cm.onBeforeCompile = (s) => { s.uniforms.time = uni.time; s.uniforms.cheer = uni.cheer; s.uniforms.mud = uni.mud; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 bob; attribute vec3 ctr; uniform float time,cheer,mud;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif(ctr.z!=0.){ if(bob.x==0.) vColor.rgb*=mix(vec3(1.),vec3(.66,1.18,.42),mud); vec2 f=normalize(cameraPosition.xz-ctr.xy); transformed.xz=ctr.xy+vec2(f.y,-f.x)*ctr.z; } transformed.y+=bob.x*cheer*.34*abs(sin(time*(5.+bob.x*3.)+bob.y));'); };
   const cards = new THREE.Mesh(cg, cm); cards.frustumCulled = false; cards.matrixAutoUpdate = false; scene.add(cards);
 
   // 遠い林
@@ -107,20 +135,28 @@ export function buildWorld(scene, tex, lite) {
       g.computeVertexNormals(); P.push([g, a, { p: [X - s * 0.36, 3.0, z] }]);
     }
   }
-  P.push([box(W * 2, 0.008, 0.22), 0xe4dccb, { p: [0, 0.012, -1.95] }]);
-  // 2つのレーンの境：石灰の線と、低い旗
-  P.push([box(0.12, 0.008, L + 14), 0xe4dccb, { p: [0, 0.012, -L / 2 - 1] }]);
+  const chalk = [[box(W * 2, 0.008, 0.22), 0xe4dccb, { p: [0, 0.012, -1.95] }]], paddy = []; // 草地だけの物と、泥田だけの物
+  // 2つのレーンの境：草地は石灰の線、泥田は竹
+  chalk.push([box(0.12, 0.008, L + 14), 0xe4dccb, { p: [0, 0.012, -L / 2 - 1] }]);
   const gz = -L - 1.95;
-  P.push([box(W * 2, 0.008, 0.45), 0xe9e2d2, { p: [0, 0.012, gz] }]);
+  chalk.push([box(W * 2, 0.008, 0.45), 0xe9e2d2, { p: [0, 0.012, gz] }]);
   for (const s of [-1, 1]) P.push([new THREE.CylinderGeometry(0.1, 0.13, 5.2, 10), bam, { p: [s * (W + 0.25), 2.6, gz] }]);
   P.push([box(W * 2 + 0.9, 0.95, 0.05), 0x9f2a2a, { p: [0, 4.6, gz] }]); for (const y of [4.12, 5.08]) P.push([loft([[-W - 0.7, y, gz, 0.05], [0, y - 0.03, gz, 0.05], [W + 0.7, y, gz, 0.05]], 7), bam]);
   for (let i = 0; i < 22; i++) { const g = new THREE.BufferGeometry(), x = -W + 0.2 + i * (W * 2 - 0.4) / 21; g.setAttribute('position', new THREE.Float32BufferAttribute([x - 0.17, 4.05, gz, x + 0.17, 4.05, gz, x, 3.6, gz + 0.06], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); P.push([g, [0xc8902c, 0xe9e2d2, 0x2c6d63][i % 3]]); }
-  const stat = new THREE.Mesh(bake(P), mat); stat.matrixAutoUpdate = false; stat.frustumCulled = false; scene.add(stat);
+  for (const s of [-1, 1]) { // 田のあぜ
+    const pts = []; for (let z = 18; z > -L - 30; z -= 0.9) pts.push([s * (W + 0.3 + (R() - 0.5) * 0.12), 0.0, z, 0.26 + R() * 0.09, 0.07 + R() * 0.07]);
+    paddy.push([loft(pts, 8), (x, y, z) => (Math.sin(z * 3.1) + Math.sin(z * 7.7 + x * 9) > 0.7 ? 0x4e4a26 : 0x4a3322)]);
+  }
+  for (let z = -1; z > -L - 1; z -= 5.4) paddy.push([loft([[0, 0.16, z, 0.03], [0.02, 0.18, z - 2.6, 0.03], [0, 0.16, z - 5.3, 0.027]], 6), bam], [new THREE.CylinderGeometry(0.03, 0.035, 0.45, 6), bam, { p: [0.05, 0.12, z] }]);
+  paddy.push([loft([[-W, 0.05, -1.95, 0.035], [0, 0.05, -1.95, 0.04], [W, 0.05, -1.95, 0.035]], 6), bam]);
+  const [, chalkM, paddyM] = [P, chalk, paddy].map((p) => { const m = new THREE.Mesh(bake(p), mat); m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); return m; });
+  const setStage = (s) => { const mud = s === 'mud'; uni.mud.value = mud ? 1 : 0; gm.depthWrite = mud; chalkM.visible = !mud; paddyM.visible = mud; }; // 泥田では地面に奥行きを持たせ、足を沈める
+  setStage('grass');
 
   const sg = document.createElement('canvas'); sg.width = sg.height = 64; { const g = sg.getContext('2d'), q = g.createRadialGradient(32, 32, 3, 32, 32, 31); q.addColorStop(0, 'rgba(30,18,10,.62)'); q.addColorStop(1, 'rgba(30,18,10,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
   const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sg), transparent: true, depthWrite: false }), blob = (w, l) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), blobMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; return m; };
   return {
-    sun, uni, blob,
+    sun, uni, blob, setStage,
     update(cam, t, x, z, cheer) {
       sky.position.set(cam.position.x, -2, cam.position.z); wood.position.x = cam.position.x; wood.position.z = cam.position.z; ground.position.z = z - 150;
       sun.position.set(x - 5.5, 8.5, z + 3.6); sun.target.position.set(x, 0, z + 0.3); uni.time.value = t; uni.cheer.value += (cheer - uni.cheer.value) * 0.05;

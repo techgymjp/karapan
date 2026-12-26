@@ -87,6 +87,16 @@ const JOBS = [
       for (let i = 0; i < n; i++) { const x = noise(); let s = 0; for (const v of V) { const w = 2 * Math.sin(Math.PI * v.f / sr); v.a += w * v.b; v.b += w * (x - v.a - 0.16 * v.b); s += v.b * (0.6 + 0.4 * Math.sin(6.2832 * v.w * i / n + v.p)); } d[i] = s * 0.16; }
     });
   },
+  () => { // 泥水をはねる音：こもった水音と、小さな泡
+    buf.splash = make(0.3, (d, sr, n) => {
+      let a = 0, b = 0, ph = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, u = i / n, k = 0.5 - 0.36 * u; a += (noise() - a) * k; b += (a - b) * 0.08;
+        ph += 6.2832 * (260 + 900 * u + 120 * Math.sin(t * 160)) / sr;
+        d[i] = (a - b) * 1.5 * Math.min(1, t * 160) * (1 - u) ** 2.4 + 0.16 * Math.sin(ph) * Math.exp(-((t - 0.07) ** 2) * 900);
+      }
+    });
+  },
   () => { buf.tick = hoof(520, 0.09, 0.1); },
   () => {
     buf.wind = make(2, (d, sr, n) => {
@@ -138,8 +148,10 @@ export const audio = {
   },
 
   // 走りの足音。そろうと左右の音がまん中へ寄り、太い1つの音になる
+  wet: false, // 泥田
   hoof(side, beat, pace, synced, delay) {
     const v = [1, 0.72, 0.85][beat] * (0.4 + 0.5 * Math.min(1.3, pace));
+    if (this.wet && beat !== 1 && (!synced || side === 0)) this.play('splash', { gain: v * (synced ? 1.1 : 0.55), pan: synced ? 0 : side ? 0.8 : -0.8, rate: (synced ? 0.72 : 1) + Math.random() * 0.2, delay });
     if (synced) {
       if (side === 0) this.play('thick', { gain: v * 1.25, rate: 1 + beat * 0.05, delay });
       this.play('hoof' + side, { gain: v * 0.6, pan: side ? 0.15 : -0.15, delay });

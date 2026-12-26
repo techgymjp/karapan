@@ -15,8 +15,8 @@ export class Team {
       const s = world.blob(1.6, 1.8); s.position.set(0.4, 0.02, 1.9); this.root.add(s);
     }
   }
-  reset(lane) {
-    this.lane = lane; this.lead.fill(0); this.amp.fill(0); this.root.rotation.y = 0;
+  reset(lane, sink = 0) {
+    this.lane = lane; this.bulls.forEach((b) => { b.root.position.y = -sink; }); this.rig.root.position.y = -sink * 0.3; this.lead.fill(0); this.amp.fill(0); this.root.rotation.y = 0;
     const c = Math.random() < 0.5 ? 0 : 1; this.bulls[0].setCoat(c); this.bulls[1].setCoat(1 - c); // 色は性格と関係ない
   }
   // state: idle 走る前 / run / win / lose / coast 流して止まる。calls: [左, 右] に声をかけているか
@@ -33,7 +33,7 @@ export class Team {
     rig.yoke.rotation.y = Math.atan2(lead[1] - lead[0], 1.9);
     const v = moving ? race.speed : 0, rough = v * 0.002, k6 = Math.min(1, dt * 6), k14 = Math.min(1, dt * 14), B = rig.b, bob = rough * 1.6 * Math.sin(t * 27);
     rig.sled.position.y = rough * Math.abs(Math.sin(t * 31)); rig.sled.rotation.z = rough * 0.5 * Math.sin(t * 23);
-    rig.rider.position.y = 0.115 + rough + bob; rig.rider.rotation.z = lerp(rig.rider.rotation.z, race.heading * 0.9, k6);
+    rig.rider.position.y = 0.115 + rough + bob; rig.rider.rotation.z = lerp(rig.rider.rotation.z, race.heading * 0.9 + (state === 'run' ? Math.sign(race.x) * clamp(race.danger - 0.3, 0, 0.7) * 0.55 : 0), k6); // 端に寄ったら、体を反対へ倒して立て直す
     rig.rider.rotation.x = lerp(rig.rider.rotation.x, state === 'run' && race.synced ? -0.2 : 0, k6);
     const slump = state === 'lose', joy = state === 'win';
     B.chest.rotation.x = lerp(B.chest.rotation.x, slump ? -0.35 : 0.06 + (v > 1 ? 0.03 * Math.sin(t * 9) : 0), k6);

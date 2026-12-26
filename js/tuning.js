@@ -33,6 +33,13 @@ export const TUNING = {
   // 勢いの差が dead を超えると、遅い牛のほうへ曲がる
   turn: { dead: 0.16, gain: 0.48, straighten: 0.7, straightenSync: 1.8, max: 0.42 },
 
+  // 舞台ごとの倍率。泥田は足が重く、一度曲がると戻しにくい
+  stages: {
+    grass: { base: 1, response: 1, gain: 1, straighten: 1, sink: 0 },
+    mud: { base: 0.99, response: 0.72, gain: 0.82, straighten: 0.6, sink: 0.1 }, // sink: 足が沈む深さ（m、見た目だけ）
+  },
+  stage: (r) => (r % 2 ? 'mud' : 'grass'), // 2走目、4走目…が泥田
+
   // 勝ち抜き：r は 0 から。先にゴールしたほうが勝ち。進むほど牛は気まぐれに、曲がりやすくなる
   round: {
     whim: (r) => 1.0 + Math.min(8, r) * 0.14,

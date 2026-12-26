@@ -13,6 +13,18 @@ function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
+// 泥はね：走るほど、下から上へ汚れていく。amount は 0..1
+export const splat = { value: 0 };
+function muddy(m, top) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.splat = splat;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float splat; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float splat; varying vec3 vRest;').replace('#include <color_fragment>', `#include <color_fragment>
+      if(splat>0.){ vec3 q=vRest*vec3(19.,15.,19.); float n=sin(q.x+1.7*sin(q.y*.8))*sin(q.y+1.3*sin(q.z*.9))*sin(q.z+1.9*sin(q.x*.7)); n+=.5*sin(q.x*2.3+q.y)*sin(q.y*2.1-q.z)*sin(q.z*2.7+1.);
+        float line=${top.toFixed(2)}*splat*(.55+.45*n); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.048,.026),.9*smoothstep(-.05,.07,line-vRest.y*.8)); }`);
+  };
+  return m;
+}
 export function readTeam(buf) {
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
   const get = (k) => { const [t, o, len] = head[k]; return new TYPES[t](buf.slice(4 + n + o, 4 + n + o + len * TYPES[t].BYTES_PER_ELEMENT)); };
@@ -36,9 +48,9 @@ export function readTeam(buf) {
   });
   data = {
     bull: [geo('bull', 0), geo('bull', 1)], rider: geo('rider', 0), bullL: [geo('bullL', 0), geo('bullL', 1)], riderL: geo('riderL', 0), bones: { bull: head['bull.bones'], rider: head['rider.bones'] },
-    furMat: new THREE.MeshPhongMaterial({ vertexColors: true, map: fur, shininess: 22, specular: 0x33281c }),
-    cloth: new THREE.MeshLambertMaterial({ vertexColors: true, map: stripes('#a3262a') }),
-    clothL: new THREE.MeshLambertMaterial({ vertexColors: true, map: stripes('#1f6b62') }),
+    furMat: muddy(new THREE.MeshPhongMaterial({ vertexColors: true, map: fur, shininess: 22, specular: 0x33281c }), 1.25),
+    cloth: muddy(new THREE.MeshLambertMaterial({ vertexColors: true, map: stripes('#a3262a') }), 0.95),
+    clothL: muddy(new THREE.MeshLambertMaterial({ vertexColors: true, map: stripes('#1f6b62') }), 0.95),
   };
 }
 function skinned(kind, geo, m) {

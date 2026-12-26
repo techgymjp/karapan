@@ -34,7 +34,7 @@ const one = (mk, i, round) => {
 const med = (a) => (a.length ? a.sort((x, y) => x - y)[a.length >> 1].toFixed(1) : '-');
 for (const [name, mk] of Object.entries(bots)) {
   console.log(name);
-  for (const round of [0, 1, 2, 4, 6, 9]) {
+  for (const round of [0, 1, 2, 3, 4, 5, 6]) {
     const R = Array.from({ length: N }, (_, i) => one(mk, i, round)), win = R.filter((r) => !r.lost), pc = (f) => Math.round(R.filter(f).length / N * 100) + '%', fin = R.filter((r) => r.lost !== 'edge');
     console.log(`  第${round + 1}走: 勝ち ${pc((r) => !r.lost)}  コース外 ${pc((r) => r.lost === 'edge')}  先着された ${pc((r) => r.lost === 'late')}  タイム ${med(win.map((r) => r.time))}秒  抜き合い ${(R.reduce((a, r) => a + r.passes, 0) / N).toFixed(1)}回  5m以内 ${med(R.map((r) => r.close))}秒  ゴールでの差 ${med(fin.map((r) => r.margin))}m`);
   }
