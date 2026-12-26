@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { TUNING } from './tuning.js';
 import { BullModel, makeRig } from './models.js';
+import { dress } from './deco.js';
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Team {
@@ -15,6 +16,7 @@ export class Team {
       const s = world.blob(1.6, 1.8); s.position.set(0.4, 0.02, 1.9); this.root.add(s);
     }
   }
+  wear(w) { for (const b of this.bulls) dress(b, w); }
   reset(lane, sink = 0) {
     this.lane = lane; this.bulls.forEach((b) => { b.root.position.y = -sink; }); this.rig.root.position.y = -sink * 0.3; this.lead.fill(0); this.amp.fill(0); this.root.rotation.y = 0;
     const c = Math.random() < 0.5 ? 0 : 1; this.bulls[0].setCoat(c); this.bulls[1].setCoat(1 - c); // 色は性格と関係ない

@@ -29,6 +29,7 @@
     <h1 class="txt" data-t="title">牛レース</h1>
     <div class="row">
       <button id="start" class="main" disabled data-t="load">読み込み中…</button>
+      <button id="deco" data-t="deco">飾り</button>
       <button id="how" data-t="how">遊び方</button>
     </div>
     <select id="lang" aria-label="Language"></select>
@@ -37,16 +38,26 @@
   <section id="howto" class="txt">
     <h2 data-t="how">遊び方</h2>
     <ul>
-      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h6"></li><li data-t="h7"></li><li data-t="h5"></li>
+      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h6"></li><li data-t="h7"></li><li data-t="h8"></li><li data-t="h5"></li>
       <li class="pc" data-t="pc"></li>
     </ul>
     <button id="back" class="main" data-t="back">もどる</button>
   </section>
 
+  <section id="closet" class="txt">
+    <div id="shelf"></div>
+    <p id="wins"></p>
+    <button id="done" class="main" data-t="back">もどる</button>
+  </section>
+
   <section id="result">
+    <div id="board">
+    <figure><img id="photo" alt=""><button id="save" data-t="save">写真を保存</button></figure>
     <div id="card" class="txt">
       <h2 id="rHead"></h2>
       <dl><div><dt id="k1"></dt><dd id="v1"></dd></div><div><dt id="k2"></dt><dd id="v2"></dd></div></dl>
+      <p id="got"></p>
+    </div>
     </div>
     <div class="row">
       <button id="again" class="main">もう1本</button>

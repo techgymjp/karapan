@@ -7,6 +7,8 @@ import { Team } from './team.js';
 import { buildWorld, HAZE } from './world.js';
 import { makeDust, makeStreaks } from './dust.js';
 import { audio } from './audio.js';
+import { closet, SLOTS, needOf } from './deco.js';
+import { takePhoto } from './photo.js';
 import { bindInput } from './input.js';
 import { LANGS, tr, seconds, setLang, firstLang } from './i18n.js';
 
@@ -67,8 +69,8 @@ let best = 0; try { best = +localStorage.getItem('karapan.best') || 0; } catch (
 function setup() {
   const flip = Math.random() < 0.5; kinds = flip ? ['hasty', 'calm'] : ['calm', 'hasty'];
   side = Math.random() < 0.5 ? -1 : 1; const stage = mode === 'title' ? 'grass' : TUNING.stage(round), sink = TUNING.stages[stage].sink; me.reset(side * TUNING.course.laneX, sink); foe.reset(-side * TUNING.course.laneX, sink);
-  world.setStage(stage); audio.wet = stage === 'mud'; dust.u.mud.value = audio.wet ? 1 : 0; splat.value = 0; risk = false;
-  race = new Race(kinds, round); rival = new Rival(round); acc = 0; kick = shake = 0; resultShown = false; nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
+  me.wear(closet.wear); world.setStage(stage); audio.wet = stage === 'mud'; dust.u.mud.value = audio.wet ? 1 : 0; splat.value = 0; risk = false;
+  race = new Race(kinds, round); rival = new Rival(round); acc = 0; kick = shake = 0; resultShown = false; shot = false; gift = null; setPhoto(null); nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
 }
 function begin(r) {
   round = r; if (r === 0) syncSum = 0;
@@ -126,6 +128,7 @@ function onEvent(e, delay) {
   if (e.type === 'hoof') {
     const b = race.bulls[e.side], sx = e.side ? 1 : -1, pace = b.pace;
     audio.hoof(e.side, e.beat, pace, race.synced, delay);
+    if (e.beat === 0 && closet.wear.bell) audio.play(closet.wear.bell === 2 ? 'clank' : 'jingle', { gain: closet.wear.bell === 2 ? 0.16 : 0.2, pan: race.synced ? 0 : sx * 0.8, rate: (e.side ? 0.94 : 1.03) + Math.random() * 0.05, delay });
     if (race.synced) {
       // そろう：左右同じ大きさの扇
       if (e.side === 0) { const p = 2 + Math.min(4, race.tier) * 0.45, n = Math.ceil(9 * DUST); dust.fan(x - 0.95, z + 0.5, -1, p, n); dust.fan(x + 0.95, z + 0.5, 1, p, n); if (e.beat === 0) shake = 1; }
@@ -139,7 +142,7 @@ function onEvent(e, delay) {
   } else if (e.type === 'tier') {
     kick = Math.max(kick, 0.6); audio.note(1 + e.tier, 0.42, delay); audio.note(3 + e.tier, 0.3, delay + 0.07);
   } else if (e.type === 'finish') {
-    mode = 'goal'; modeT = 0; won = round + 1 - FIRST; syncSum += race.syncTotal; saveBest(); audio.play('gong', { gain: 0.8 });
+    mode = 'goal'; modeT = 0; if (audio.wet) splat.value = Math.min(1, splat.value + 0.35); won = round + 1 - FIRST; syncSum += race.syncTotal; saveBest(); if (!FIRST) gift = closet.win(); audio.play('gong', { gain: 0.8 });
     [1, 3, 4, 6, 8].forEach((k, i) => audio.note(k, 0.45, i * 0.11));
     dust.fan(x - 0.9, z, -1, 3, Math.ceil(24 * DUST)); dust.fan(x + 0.9, z, 1, 3, Math.ceil(24 * DUST));
   } else if (e.type === 'lose') {
@@ -153,8 +156,26 @@ function result() {
   const lose = mode === 'lose', put = (i, k, v) => { $('k' + i).textContent = tr(k); $('v' + i).textContent = v; };
   $('rHead').textContent = tr(lose ? race.lost === 'edge' ? 'edge' : 'late' : 'win');
   if (lose) { put(1, 'won', won); put(2, 'best', best); } else { put(1, 'time', seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
-  $('again').textContent = tr(lose ? 'again' : 'next'); show('result');
+  $('again').textContent = tr(lose ? 'again' : 'next'); $('got').textContent = gift ? tr('got') : ''; show('result'); fitHead();
 }
+function fitHead() { const e = $('rHead'); e.style.fontSize = ''; const w = e.scrollWidth, max = $('card').clientWidth; if (w > max) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * max / w + 'px'; }
+
+// ---- 結果の写真：ゴール直後に正面から1枚。同じ画面の描画を一瞬だけ借りる ----
+let shot = false, gift = null, photo = null, photoURL = '';
+function setPhoto(b) { photo = b; if (photoURL) URL.revokeObjectURL(photoURL); photoURL = b ? URL.createObjectURL(b) : ''; if (b) { $('photo').src = photoURL; } else $('photo').removeAttribute('src'); }
+const lens = new THREE.PerspectiveCamera(29, 1.5, 0.3, 420);
+function snapshot() {
+  shot = true; const id = race, x = me.lane + race.x, z = seenZ(), S = -side;
+  const shoot = (w, h) => {
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); lens.position.set(x + S * 0.9, 2.35, z - 8.0); lens.lookAt(x + S * 0.02, 1.13, z); lens.updateMatrixWorld();
+    dust.u.k.value = h / (2 * Math.tan(lens.fov * Math.PI / 360)); dust.u.cap.value = h * 0.2; streaks.o.visible = false;
+    world.update(lens, clock, x, z, cheer); renderer.render(scene, lens); return canvas;
+  };
+  const line = tr('round', { n: round + 1 }) + (audio.wet ? ' · ' + tr('mud') : '') + (mode === 'goal' ? ' · ' + seconds(race.time) : '');
+  takePhoto(shoot, { title: tr('title'), line, url: SHARE_URL, mud: audio.wet }).then((b) => { if (race === id && b) setPhoto(b); });
+  renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); pointScale(); audio.play('shutter', { gain: 0.5 });
+}
+const wantShot = () => !shot && ((mode === 'goal' && modeT > 0.34) || (mode === 'lose' && modeT > 0.8));
 
 function step(dt) {
   clock += dt; modeT += dt; dust.u.t.value = clock; dust.drift = mode === 'run' || mode === 'goal' ? -race.speed * VIEW * 0.72 : 0;
@@ -215,7 +236,8 @@ function pose(dt) {
 const NONE = [false, false];
 function aim() {
   const z = seenZ(), x = me.lane + race.x, ease = (k) => k * k * (3 - 2 * k), S = -side; // S: 相手のいる側
-  if (mode === 'title') { const a = 0.6 + 0.14 * Math.sin(clock * 0.22); tp.set(x + Math.sin(a) * 5.2, 1.2, -0.7 - Math.cos(a) * 5.2); ta.set(x, 1.35, 0); }
+  if (app.dataset.screen === 'closet') { const a = 0.62 + 0.1 * Math.sin(clock * 0.4), R = 4.5; tp.set(x + Math.sin(a) * R, 1.75, -0.5 - Math.cos(a) * R); ta.set(x + Math.cos(a) * -1.25, 1.15, -0.5 - Math.sin(a) * 1.25); }
+  else if (mode === 'title') { const a = 0.6 + 0.14 * Math.sin(clock * 0.22); tp.set(x + Math.sin(a) * 5.2, 1.2, -0.7 - Math.cos(a) * 5.2); ta.set(x, 1.35, 0); }
   else if (mode === 'intro') { const e = ease(clamp((modeT - 1.9) / 1.1, 0, 1)); tp.set(x + lerp(-S * 2.6, S * 0.35, e), lerp(2.2, 2.15, e), lerp(3.6, 4.6, e)); ta.set(x + S * lerp(0.5, 0.75, e), 1.0, lerp(-0.8, -3.2, e)); }
   else if (mode === 'goal') { const e = ease(Math.min(1, modeT / 1.6)), a = Math.PI - S * (0.1 + e * 2.0), r = lerp(4.6, 6.0, e); tp.set(x + Math.sin(a) * r, lerp(2.15, 1.3, e), z - Math.cos(a) * r); ta.set(x, lerp(1, 1.75, e), z - lerp(3.2, -0.2, e)); }
   else {
@@ -254,7 +276,7 @@ let last = 0, running = false;
 function frame(now) {
   if (!running) return; requestAnimationFrame(frame);
   const ms = now - last; last = now; const dt = clamp(ms / 1000, 0, 0.1);
-  step(dt); pose(dt); moveCam(dt); world.update(camera, clock, me.lane + race.x, seenZ(), cheer); adapt(ms); renderer.render(scene, camera);
+  step(dt); pose(dt); moveCam(dt); if (wantShot()) snapshot(); world.update(camera, clock, me.lane + race.x, seenZ(), cheer); adapt(ms); renderer.render(scene, camera);
 }
 function run(on) { if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!on) running = false; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { run(false); audio.suspend(); } else { audio.resume(); run(true); } });
@@ -271,9 +293,30 @@ $('how').onclick = () => { show('howto'); $('howto').scrollTop = 0; };
 $('back').onclick = () => show('title');
 $('again').onclick = () => { audio.resume(); begin(mode === 'goal' ? round + 1 : FIRST); };
 $('home').onclick = toTitle;
+// 飾りの棚。その場で牛に付けて見せる
+const PAINT = { cloth: ['', 'linear-gradient(#a8232a 60%,#e3b13c 60% 72%,#a8232a 72%)', 'linear-gradient(#23386f 40%,#efe6d2 40% 60%,#23386f 60%)', 'conic-gradient(#b3242a 25%,#e0a92f 0 50%,#1f8577 0 75%,#d5527c 0)'], horn: ['', '#e0a92f', 'linear-gradient(90deg,#b3242a 20%,#e0a92f 0 40%,#1f8577 0 60%,#f1e8d6 0 80%,#27407c 0)', 'radial-gradient(#b3242a 30%,#e0a92f 32% 55%,#1f8577 57%)'], bell: ['', 'radial-gradient(#6e2320 45%,#e0a92f 47%)', 'radial-gradient(#e0a92f 45%,#b3242a 47%)', 'conic-gradient(#d5527c 17%,#e0a92f 0 33%,#1f8577 0 50%,#f1e8d6 0 67%,#27407c 0 83%,#b3242a 0)'] };
+function shelf() {
+  const box = $('shelf'); box.replaceChildren(); $('wins').textContent = tr('wins', { n: closet.wins }) + ' — ' + tr('h8');
+  for (const s of SLOTS) {
+    const l = document.createElement('span'); l.textContent = tr(s); box.append(l);
+    for (let k = 0; k < 4; k++) {
+      const b = document.createElement('button'), ok = closet.has(s, k); b.className = (ok ? '' : 'lock') + (closet.wear[s] === k ? ' on' : ''); b.textContent = ok ? (k ? '' : '–') : '🔒' + needOf(s, k); if (ok && k) b.style.background = PAINT[s][k];
+      b.setAttribute('aria-label', tr(s) + ' ' + k); b.setAttribute('aria-pressed', closet.wear[s] === k);
+      b.onclick = () => { if (!ok) { toast(tr('wins', { n: needOf(s, k) })); return; } closet.put(s, k); me.wear(closet.wear); shelf(); };
+      box.append(b);
+    }
+  }
+}
+$('deco').onclick = () => { if (!ready) return; shelf(); foe.root.visible = false; show('closet'); };
+$('done').onclick = () => { foe.root.visible = true; show('title'); };
+$('save').onclick = () => { if (!photo) return; const a = document.createElement('a'); a.href = photoURL; a.download = `karapan-${round + 1}.jpg`; a.click(); };
 $('share').onclick = async () => {
   const text = tr('msg', { n: won, s: seconds(syncSum) }) + ' #techgym';
-  if (navigator.share && TOUCH) { try { await navigator.share({ text, url: SHARE_URL }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (navigator.share && TOUCH) {
+    const f = photo && new File([photo], 'karapan.jpg', { type: 'image/jpeg' }), withPhoto = { text: text + '\n' + SHARE_URL, files: [f] }; // 写真を添えられる端末では一緒に送る
+    if (f && navigator.canShare?.(withPhoto)) { try { await navigator.share(withPhoto); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.share({ text, url: SHARE_URL }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
   try { await navigator.clipboard.writeText(text + '\n' + SHARE_URL); toast(tr('copied')); }
   catch (e) { location.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(SHARE_URL); }
 };
@@ -281,13 +324,13 @@ let toastT = 0; function toast(s) { const e = $('toast'); e.textContent = s; e.c
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && app.dataset.screen === 'result' && document.activeElement?.tagName !== 'BUTTON') $('again').click(); });
 
 addEventListener('resize', resize);
-if (new URLSearchParams(location.search).has('debug')) window.__game = { get race() { return race; }, get rival() { return rival; }, get mode() { return mode; }, get ratio() { return ratio; }, renderer, stop: () => run(false), sim: (dt) => { step(dt); pose(dt); moveCam(dt); }, draw: () => { world.update(camera, clock, me.lane + race.x, seenZ(), cheer); renderer.render(scene, camera); } };
+if (new URLSearchParams(location.search).has('debug')) window.__game = { get race() { return race; }, get rival() { return rival; }, get mode() { return mode; }, get ratio() { return ratio; }, renderer, stop: () => run(false), sim: (dt) => { step(dt); pose(dt); moveCam(dt); }, draw: () => { if (wantShot()) snapshot(); world.update(camera, clock, me.lane + race.x, seenZ(), cheer); renderer.render(scene, camera); } };
 
 // ---- 起動：音と絵の用意がすべて終わってから「はじめる」を押せるようにする ----
 applyLang(firstLang()); resize();
 (async () => {
   await build3D(); setup(); resize(); snapCam(); hud();
-  dust.fan(0, 0, 1, 0.01, 2); renderer.compile(scene, camera); run(true);
+  dust.fan(0, 0, 1, 0.01, 2); me.wear({ cloth: 1, horn: 1, bell: 1 }); renderer.compile(scene, camera); me.wear(closet.wear); run(true);
   await audio.prepare();
   ready = true; $('start').disabled = false; $('start').textContent = tr('start');
 })();

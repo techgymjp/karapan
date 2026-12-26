@@ -5,23 +5,23 @@ import { BEATS } from './sim.js';
 
 const GOLD = 0xd9a030, RED = 0x9e1f22, TEAL = 0x1f7a6d, TAU = Math.PI * 2;
 export const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8a7a60 });
+export const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8a7a60 });
 const TYPES = { i2: Int16Array, i1: Int8Array, u2: Uint16Array, u1: Uint8Array, f4: Float32Array };
 let data = null;
 
-function canvasTex(w, h, draw) {
+export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 // 泥はね：走るほど、下から上へ汚れていく。amount は 0..1
 export const splat = { value: 0 };
-function muddy(m, top) {
+export function muddy(m, top) {
   m.onBeforeCompile = (s) => {
     s.uniforms.splat = splat;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float splat; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float splat; varying vec3 vRest;').replace('#include <color_fragment>', `#include <color_fragment>
       if(splat>0.){ vec3 q=vRest*vec3(19.,15.,19.); float n=sin(q.x+1.7*sin(q.y*.8))*sin(q.y+1.3*sin(q.z*.9))*sin(q.z+1.9*sin(q.x*.7)); n+=.5*sin(q.x*2.3+q.y)*sin(q.y*2.1-q.z)*sin(q.z*2.7+1.);
-        float line=${top.toFixed(2)}*splat*(.55+.45*n); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.048,.026),.9*smoothstep(-.05,.07,line-vRest.y*.8)); }`);
+        float line=${top.toFixed(2)}*splat*(.55+.45*n); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.048,.026),.9*max(smoothstep(-.05,.07,line-vRest.y*.8),smoothstep(1.02,1.12,n+splat*.42)*step(.25,splat))); }`);
   };
   return m;
 }
@@ -62,7 +62,8 @@ function skinned(kind, geo, m) {
   mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones)); mesh.frustumCulled = false; mesh.castShadow = true;
   return { mesh, by };
 }
-const attach = (bone, parts, m = mat) => { const o = new THREE.Mesh(bake(parts), m), r = bone.userData.rest; o.position.set(-r[0], -r[1], -r[2]); o.castShadow = true; bone.add(o); return o; };
+export const bullData = () => data;
+export const attach = (bone, parts, m = mat, geo = null) => { const o = new THREE.Mesh(geo || bake(parts), m), r = bone.userData.rest; o.position.set(-r[0], -r[1], -r[2]); o.castShadow = true; bone.add(o); return o; };
 
 const LEGS = [['hL', BEATS[0], 1], ['hR', BEATS[1], 1], ['fL', BEATS[1], 0], ['fR', BEATS[2], 0]]; // 着地は足音と一致
 
@@ -77,7 +78,7 @@ export class BullModel {
       [loft([[-0.1, 1.55, -1.31, 0.014], [0, 1.575, -1.325, 0.016], [0.1, 1.55, -1.31, 0.014]], 5), RED],
     ], shiny);
     const ring = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; ring.push([ball(0.03, 6, 5), i % 4 ? (light ? TEAL : RED) : GOLD, { p: [Math.cos(a) * 0.168, 1.245 + Math.sin(a) * 0.215, -0.845 + Math.sin(a) * 0.1] }]); }
-    attach(this.b.neck, ring, shiny);
+    this.beads = attach(this.b.neck, ring, shiny);
   }
   setCoat(c) { this.mesh.geometry = data[this.light ? 'bullL' : 'bull'][c]; }
   // 走り。後ろ脚は「ひざ」と「かかと」が逆向きに曲がる

@@ -97,6 +97,11 @@ const JOBS = [
       }
     });
   },
+  () => { // 鈴：高く細かい金属音。足音の邪魔をしないよう短く小さく
+    buf.jingle = make(0.26, (d, sr, n) => { for (let i = 0; i < n; i++) { const t = i / sr; let s = 0; for (const [f, o] of [[3150, 0], [3990, 0.018], [4730, 0.04], [5620, 0.007]]) if (t > o) s += Math.sin(6.2832 * f * t) * Math.exp(-(t - o) * 24); d[i] = s * 0.2; } });
+    buf.clank = make(0.4, (d, sr, n) => { for (let i = 0; i < n; i++) { const t = i / sr; d[i] = 0.35 * (Math.sin(6.2832 * 830 * t) * Math.exp(-t * 11) + 0.6 * Math.sin(6.2832 * 1290 * t) * Math.exp(-t * 15) + 0.4 * Math.sin(6.2832 * 2210 * t) * Math.exp(-t * 26)); } });
+    buf.shutter = make(0.13, (d, sr, n) => { for (let i = 0; i < n; i++) { const t = i / sr; d[i] = noise() * 0.5 * (Math.exp(-t * 160) + (t > 0.06 ? 0.8 * Math.exp(-(t - 0.06) * 130) : 0)); } });
+  },
   () => { buf.tick = hoof(520, 0.09, 0.1); },
   () => {
     buf.wind = make(2, (d, sr, n) => {
