@@ -30,13 +30,13 @@ export const TUNING = {
   },
 
   // 勢いの差が dead を超えると、遅い牛のほうへ曲がる
-  turn: { dead: 0.20, gain: 0.48, straighten: 0.7, straightenSync: 1.8, max: 0.42 },
+  turn: { dead: 0.16, gain: 0.48, straighten: 0.7, straightenSync: 1.8, max: 0.42 },
 
   // 勝ち抜き：r は 0 から。制限時間が縮み、牛は気まぐれになり、曲がりやすくなる
   round: {
-    limit: (r) => Math.max(16, 20 - r * 0.7),
-    whim: (r) => 0.8 + Math.min(8, r) * 0.14,
-    turn: (r) => 1 + Math.min(8, r) * 0.1,
+    limit: (r) => Math.max(14.5, 18 - r * 0.6),
+    whim: (r) => 1.05 + Math.min(8, r) * 0.16,
+    turn: (r) => 1.5 + Math.min(8, r) * 0.2,
     edgeWarn: 0.55,     // 端までの割合がこれを超えたら知らせる
     hurry: 5,           // 残り何秒から急がせるか
   },
