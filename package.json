@@ -1,1 +1,24 @@
-{"type":"module","private":true}
+{
+  "name": "karapan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "牛レース 足並みをそろえて駆け抜ける3Dゲーム（Web / Android）",
+  "scripts": {
+    "build": "node scripts/build-web.js",
+    "android:sync": "npm run build:app && npx cap sync android",
+    "android:open": "npx cap open android",
+    "build:app": "node scripts/build-web.js --app"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^8.2.1",
+    "@capacitor/android": "8.5.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.2"
+  }
+}

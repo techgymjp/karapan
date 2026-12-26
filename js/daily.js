@@ -8,3 +8,11 @@ export const daily = {
   // time: 秒。コースアウトは null
   set(day, time) { try { localStorage.setItem(KEY, JSON.stringify({ day, time })); } catch (e) { /* 保存できない環境 */ } },
 };
+
+// 挑戦状：URL の ?vs=20261226-1522 は「その日の2頭で 15.22 秒」。記録は送り手の自己申告（サーバーで確かめない）
+export const letterCode = (day, time) => day.replace(/-/g, '') + '-' + Math.round(time * 100);
+export function readLetter(text) {
+  const m = /^(\d{4})(\d\d)(\d\d)-(\d{4})$/.exec(text || ''); if (!m) return null;
+  const day = `${m[1]}-${m[2]}-${m[3]}`, t = m[4] / 100, d = new Date(day + 'T00:00:00Z');
+  return t >= 10 && t <= 40 && !isNaN(d) && d.toISOString().slice(0, 10) === day ? { day, time: t } : null;
+}

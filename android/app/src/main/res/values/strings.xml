@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bullock Cart</string>
+    <string name="title_activity_main">Bullock Cart</string>
+    <string name="package_name">jp.techgym.karapan</string>
+    <string name="custom_url_scheme">jp.techgym.karapan</string>
+    <!-- 今は Google 公式のテスト用アプリ ID。AdMob に登録したら本物に差し替える（広告ユニットは js/ads.js の production） -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

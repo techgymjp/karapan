@@ -89,3 +89,22 @@ dd{margin:0;font-size:calc(var(--u)*8.5);line-height:1.12;font-weight:900;color:
 #warn i{position:absolute;top:0;bottom:0;width:32%;opacity:0;pointer-events:none}
 #warn i:first-child{left:0;background:linear-gradient(90deg,rgba(214,30,20,.85),rgba(214,30,20,0))}
 #warn i:last-child{right:0;background:linear-gradient(270deg,rgba(214,30,20,.85),rgba(214,30,20,0))}
+
+/* 挑戦状・一時停止・やり直し */
+.panel{flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*4);background:rgba(58,23,16,.72);text-align:center}
+#redo{justify-content:flex-end;background:none}
+[data-screen=invite] #invite,[data-screen=pause] #pause,[data-screen=redo] #redo{display:flex}
+.panel h2{margin:0;font-size:calc(var(--u)*9);line-height:1.25;font-weight:900;color:#fff6e0;text-shadow:0 .04em 0 var(--red),0 .08em .14em rgba(40,14,8,.7)}
+.panel p{margin:0;max-width:34em;font-size:clamp(15px,calc(var(--u)*4.6),26px);line-height:1.45}
+#vtime{font-size:calc(var(--u)*18);line-height:1.1;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 .05em .1em rgba(40,14,8,.7)}
+#stop{display:none;position:absolute;left:var(--side);top:calc(var(--u)*4);width:48px;padding:0;background:rgba(255,246,224,.85);box-shadow:none}
+#stop::before{content:"";display:block;width:14px;height:16px;margin:auto;border:solid var(--ink);border-width:0 5px;box-sizing:border-box}
+[data-screen=race] #stop{display:block}
+#legal{position:absolute;left:var(--side);top:0;margin:0;display:none;align-items:center;gap:0 14px;max-width:calc(100% - var(--side)*2 - 165px);white-space:nowrap;font-size:12px;text-shadow:0 1px 3px rgba(40,14,8,.9)}
+#legal a,#legal button{min-height:36px;padding:0;line-height:36px;color:#fff;background:none;box-shadow:none;border-radius:0;font-size:12px;font-weight:400;text-decoration:underline}
+[data-native="1"] #legal{display:flex}
+/* アプリでは端末の共有メニューから保存できる（WebView はダウンロードに対応しない） */
+[data-native="1"] #save{display:none}
+/* バナー広告（下中央、高さ 50）の分だけ中身を縮めて上に寄せる */
+[data-banner="1"] section{--u:var(--v);padding-bottom:calc(var(--v)*3 + 54px)}
+[data-banner="1"] #title h1{padding-top:36px}[data-banner="1"] #lang{top:3px;min-height:36px}

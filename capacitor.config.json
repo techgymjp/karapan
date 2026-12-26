@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.karapan",
+  "appName": "牛レース",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#c89b5c"
+  }
+}
