@@ -30,7 +30,7 @@ def dirt(N=1024):
         m = np.clip(1 - np.hypot(xs * s, ys) / r, 0, 1) ** .5; ix = np.ix_((ys[:, 0] + cy) % N, (xs[0] + cx) % N); h[ix] += m * r * .6; peb[ix] = np.maximum(peb[ix], m)
     t = np.clip(.5 + .2 * fbm(N, N, 2.2, 2), 0, 1); c = lerp(np.broadcast_to(C(0x8d6340), (N, N, 3)), C(0xc09a6c), t)
     c = lerp(c, np.broadcast_to(C(0xb9a58a), c.shape), np.clip(peb, 0, 1) * .55); c = lerp(c, np.broadcast_to(C(0x6d4a2e), c.shape), np.clip(-h * .12, 0, .5))
-    c = c * np.clip(shade(h, .2), .5, 1.5)[..., None] * (1 + .045 * rng.normal(size=(N, N)))[..., None]; save(c, 'dirt.webp', 62)
+    c = c * np.clip(shade(h, .2), .5, 1.5)[..., None] * (1 + .045 * rng.normal(size=(N, N)))[..., None]; save(c, 'dirt.webp', 42)
 
 def grass(N=512):
     S = 2; im = Image.new('RGB', (N * S, N * S), (128, 104, 60)); d = ImageDraw.Draw(im); M = N * S
@@ -120,6 +120,6 @@ def atlas(N=1024):
     for a in (0, 92, 158, 248): wall[(xx >= a) & (xx < a + 8)] = C(0x6a4a2e)
     at.paste(Image.fromarray(np.clip(wall, 0, 255).astype(np.uint8)).convert('RGBA'), (0, 832))
     r = (.7 + .3 * np.abs(np.sin(xx * np.pi / 10))) * (.72 + .3 * ((yy % 14) / 14)); roof = C(0xa5563a) * (r * (1 + .1 * rng.normal(size=(14, 26))[yy // 14, xx // 10]))[..., None]
-    at.paste(Image.fromarray(np.clip(roof, 0, 255).astype(np.uint8)).convert('RGBA'), (256, 832)); at.save('assets/atlas.webp', quality=78, method=6, exact=True)
+    at.paste(Image.fromarray(np.clip(roof, 0, 255).astype(np.uint8)).convert('RGBA'), (256, 832)); at.save('assets/atlas.webp', quality=66, method=6, exact=True)
 
 if __name__ == '__main__': dirt(); grass(); sky(); atlas()

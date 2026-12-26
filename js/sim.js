@@ -7,6 +7,14 @@ const wrap = (a) => a - TAU * Math.round(a / TAU);
 // 1周期の「ドドドッ」。牛の脚の着地（models.js）と同じ位置
 export const BEATS = [0, 0.16, 0.32];
 
+// 観客の多さ 0..1
+export const crowdAt = (d) => { let m = 0; for (const [a, b] of T.crowd.zones) m = Math.max(m, Math.min(1, (d - a) / T.crowd.edge + 1, (b - d) / T.crowd.edge + 1)); return Math.max(0, m); };
+// 2頭の性格を選ぶ（左・右）
+export function pickKinds(round, stage, rnd = Math.random) {
+  const pool = T.kinds(round), a = stage === 'fest' ? 'show' : pool[Math.floor(rnd() * pool.length)], SLOW = ['calm', 'buddy'], rest = pool.filter((k) => k !== a && !(SLOW.includes(a) && SLOW.includes(k))), // おとなしい2頭だけの組は、押しっぱなしで勝ててしまうので作らない
+    b = rest[Math.floor(rnd() * rest.length)];
+  return rnd() < 0.5 ? [a, b] : [b, a];
+}
 class Bull {
   constructor(kind, rnd, whim) {
     this.kind = kind;
@@ -19,12 +27,13 @@ class Bull {
     this.queue = [];
     this.seed = rnd() * 100;
   }
-  update(t, dt) {
+  update(t, dt, crowd, mate) {
     while (this.queue.length && this.queue[0].t <= t) this.called = this.queue.shift().v;
     const c = this.c;
     const whim = c.whim * (0.6 * Math.sin(t * 2.1 + this.seed) + Math.sin(t * 0.9 + this.seed * 2.1));
-    const target = (this.called ? c.max : c.rest) + whim;
+    const target = (this.called ? c.max : c.rest) + whim + (c.crowd || 0) * crowd;
     this.pace += (target - this.pace) * (target > this.pace ? c.rise : c.fall) * dt;
+    if (c.follow) this.pace += (mate - this.pace) * c.follow * dt;
   }
   get omega() { return TAU * T.step.hz * (T.step.base + T.step.perPace * this.pace); }
 }
@@ -40,6 +49,8 @@ export class Race {
     this.synced = false; this.syncRun = 0; this.syncTotal = 0; this.tier = 0;
     this.near = 0; this.done = false; this.lost = null; // lost: 'edge' コースの外 / 'late' 相手が先にゴール
     this.factor = 1; this.safe = false;          // 相手の組だけが使う：速さの倍率、端で止まらない
+    this.bumps = []; this.nextBump = 0;          // 丘の村のこぶ： [{at, side}]
+    if (stage === 'hill') for (let d = T.bumps.first; d < T.bumps.last; d += T.bumps.gap) this.bumps.push({ at: d + rnd() * T.bumps.jitter, side: rnd() < 0.5 ? 0 : 1 });
     this.events = [];         // {type, ...} 1ステップごとに空にする
   }
 
@@ -59,7 +70,7 @@ export class Race {
     if (!this.done) this.time += dt;
     const t = this.time;
 
-    a.update(t, dt); b.update(t, dt);
+    const crowd = crowdAt(this.dist), pa = a.pace, pb = b.pace; a.update(t, dt, crowd, pb); b.update(t, dt, crowd, pa);
     if (this.synced) {
       const m = (a.pace + b.pace) / 2, k = T.sync.help * dt;
       a.pace += (m - a.pace) * k; b.pace += (m - b.pace) * k;
@@ -80,6 +91,7 @@ export class Race {
     this.x += Math.sin(this.heading) * this.speed * dt;
     this.dist += Math.cos(this.heading) * this.speed * this.factor * dt;
 
+    while (this.nextBump < this.bumps.length && this.dist >= this.bumps[this.nextBump].at) { const q = this.bumps[this.nextBump++]; this.bulls[q.side].pace *= T.bumps.slow; ev.push({ type: 'bump', side: q.side }); }
     if (!this.done && this.dist >= T.course.length) { this.done = true; ev.push({ type: 'finish' }); return; }
 
     if (this.done) return;

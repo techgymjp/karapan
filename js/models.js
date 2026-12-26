@@ -2,10 +2,11 @@
 import * as THREE from '../lib/three.module.min.js';
 import { loft, bake, box, ball } from './geo.js';
 import { BEATS } from './sim.js';
+import { bend } from './bend.js';
 
 const GOLD = 0xd9a030, RED = 0x9e1f22, TEAL = 0x1f7a6d, TAU = Math.PI * 2;
-export const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-export const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8a7a60 });
+export const mat = bend(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'mat');
+export const shiny = bend(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8a7a60 }), 'shiny');
 const TYPES = { i2: Int16Array, i1: Int8Array, u2: Uint16Array, u1: Uint8Array, f4: Float32Array };
 let data = null;
 
@@ -23,7 +24,7 @@ export function muddy(m, top) {
       if(splat>0.){ vec3 q=vRest*vec3(19.,15.,19.); float n=sin(q.x+1.7*sin(q.y*.8))*sin(q.y+1.3*sin(q.z*.9))*sin(q.z+1.9*sin(q.x*.7)); n+=.5*sin(q.x*2.3+q.y)*sin(q.y*2.1-q.z)*sin(q.z*2.7+1.);
         float line=${top.toFixed(2)}*splat*(.55+.45*n); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.048,.026),.9*max(smoothstep(-.05,.07,line-vRest.y*.8),smoothstep(1.02,1.12,n+splat*.42)*step(.25,splat))); }`);
   };
-  return m;
+  return bend(m, 'mud' + top);
 }
 export function readTeam(buf) {
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
@@ -108,6 +109,16 @@ export class BullModel {
       B.pelvis.position.y = 1.08 + 0.018 * Math.abs(s); B.chest.rotation.x = 0.03 * s;
       B.neck.rotation.set(0.02 + 0.17 * Math.sin(t * 5.2), 0.08 * Math.sin(t * 8), 0); B.head.rotation.set(0.16 * Math.sin(t * 5.2 - 0.8), 0.12 * Math.sin(t * 9), 0);
       B.tail1.rotation.set(-0.35, 0, 0.6 * Math.sin(t * 9)); B.tail2.rotation.set(-0.1, 0, 0.7 * Math.sin(t * 9 - 1));
+    } else if (kind === 'show') { // 見えっぱり：頭を高く上げ、足踏みして観客を見回す
+      const s = t * 4.2, a = Math.max(0, Math.sin(s)), b = Math.max(0, -Math.sin(s)), look = Math.sin(t * 1.5);
+      B.fL0.rotation.x = 0.75 * a; B.fL1.rotation.x = -1.25 * a; B.fR0.rotation.x = 0.75 * b; B.fR1.rotation.x = -1.25 * b;
+      B.pelvis.position.y = 1.08 + 0.02 * Math.abs(Math.sin(s)); B.chest.rotation.x = 0.08;
+      B.neck.rotation.set(0.42 + 0.04 * Math.sin(s * 2), 0.22 * look, 0); B.head.rotation.set(-0.2, 0.42 * look, 0.05 * look);
+      B.tail1.rotation.set(-0.75, 0, 0.25 * Math.sin(t * 4)); B.tail2.rotation.set(0.5, 0, 0.3 * Math.sin(t * 4 - 1));
+    } else if (kind === 'buddy') { // 仲良し：相棒のほうへ顔を寄せて、うなずく
+      const q = side ? 1 : -1, nod = Math.sin(t * 2.6);
+      B.pelvis.position.y = 1.08 + 0.008 * Math.sin(t * 2); B.neck.rotation.set(-0.04 + 0.05 * nod, q * (0.5 + 0.05 * Math.sin(t * 1.1)), 0); B.head.rotation.set(0.05 + 0.13 * nod, q * 0.38, q * 0.1);
+      B.tail1.rotation.set(-0.2, 0, 0.45 * Math.sin(t * 5)); B.tail2.rotation.set(0, 0, 0.5 * Math.sin(t * 5 - 0.8));
     } else {
       const look = Math.sin(t * 0.9 + 0.4) * (side ? -1 : 1); // ゆっくりよそ見
       B.pelvis.position.y = 1.08 + 0.008 * Math.sin(t * 1.6);
@@ -136,8 +147,22 @@ export function makeRig(light = false) {
     ...[0, 0.6].map((z) => [loft(line([-0.27, 1.1 - z * 0.49, z], [0.27, 1.1 - z * 0.49, z], 0.024, 0.024, 3), 6), 0x8d7443]),
     ...[-0.2, 0.2].flatMap((x) => [0, 1, 2].map((i) => [new THREE.TorusGeometry(0.055, 0.01, 5, 10), 0xc9b58a, { p: [x * (1 + 0.02 * i), 1.52 - i * 0.012, -0.86 + i * 0.03] }])),
   ]);
-  g.add(yoke, sled);
+  // 牛車：板の台と、回る2つの車輪
+  const pole = (s) => [loft(line([s * 0.2, 1.57, -0.95], [s * 0.34, 0.66, 1.25], 0.04, 0.05), 8), bamboo], paint = light ? 0x1f5a50 : 0x8a2f1d;
+  const cart = M([
+    pole(1), pole(-1), ...[-1, 1].map((s) => [box(0.07, 0.09, 1.35), 0x5a3d25, { p: [s * 0.34, 0.63, 1.86] }]),
+    ...Array.from({ length: 9 }, (_, i) => [box(0.86, 0.03, 0.135), i % 2 ? 0x73502f : 0x644427, { p: [0, 0.69, 1.26 + i * 0.15] }]),
+    [loft(line([-0.62, 0.52, 1.98], [0.62, 0.52, 1.98], 0.035, 0.035, 2), 8), 0x4d3522], ...[-1, 1].map((s) => [box(0.09, 0.14, 0.14), 0x5a3d25, { p: [s * 0.34, 0.56, 1.98] }]),
+    ...[-1, 1].flatMap((s) => [[loft(line([s * 0.4, 0.7, 1.28], [s * 0.4, 1.52, 1.36], 0.026, 0.022, 3), 7), paint], [loft(line([s * 0.42, 0.7, 2.44], [s * 0.45, 1.12, 2.5], 0.024, 0.02, 3), 7), paint], [loft(line([s * 0.4, 1.3, 1.34], [s * 0.45, 1.1, 2.5], 0.02, 0.02, 5), 7), bamboo], [loft(line([s * 0.42, 0.9, 1.31], [s * 0.44, 0.88, 2.47], 0.017, 0.017, 5), 6), bamboo]]),
+    [loft(line([-0.46, 1.52, 1.36], [0.46, 1.52, 1.36], 0.024, 0.024, 4), 7), paint],
+  ]);
+  const W = []; for (const s of [-1, 1]) {
+    const x = s * 0.6; W.push([new THREE.TorusGeometry(0.47, 0.045, 7, light ? 20 : 30), 0x5a3d25, { p: [x, 0, 0], r: [0, Math.PI / 2, 0], s: [1, 1, 1.25] }], [new THREE.TorusGeometry(0.505, 0.018, 5, light ? 20 : 30), 0x3a3633, { p: [x, 0, 0], r: [0, Math.PI / 2, 0], s: [1, 1, 2.4] }], [new THREE.CylinderGeometry(0.085, 0.085, 0.2, 10), paint, { p: [x, 0, 0], r: [0, 0, Math.PI / 2] }]);
+    for (let i = 0; i < 5; i++) W.push([box(0.045, 0.92, 0.05), i % 2 ? paint : 0xc79a45, { p: [x, 0, 0], r: [i * Math.PI / 5, 0, 0] }]);
+  }
+  const wheels = M(W); wheels.position.set(0, 0.52, 1.98); const cartG = new THREE.Group(); cartG.add(cart, wheels); cartG.visible = false;
+  g.add(yoke, sled, cartG);
   const s = skinned('rider', light ? data.riderL : data.rider, light ? data.clothL : data.cloth), rider = new THREE.Group(); rider.position.set(0, 0.115, 1.98); rider.add(s.mesh); g.add(rider);
   for (const n of ['L0', 'R0']) s.by[n].rotation.order = 'YXZ';
-  return { root: g, yoke, sled, rider, b: s.by };
+  return { root: g, yoke, sled, cart: cartG, wheels, rider, b: s.by };
 }

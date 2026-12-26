@@ -153,6 +153,7 @@ export const audio = {
   },
 
   // 走りの足音。そろうと左右の音がまん中へ寄り、太い1つの音になる
+  bump(side) { this.play('drum', { gain: 0.75, rate: 0.7, pan: side ? 0.6 : -0.6 }); this.play('tick', { gain: 0.6, rate: 0.5, pan: side ? 0.6 : -0.6 }); this.play('tick', { gain: 0.35, rate: 0.62, delay: 0.09 }); }, // 車輪が跳ねる
   wet: false, // 泥田
   hoof(side, beat, pace, synced, delay) {
     const v = [1, 0.72, 0.85][beat] * (0.4 + 0.5 * Math.min(1.3, pace));

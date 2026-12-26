@@ -1,5 +1,6 @@
 // 砂ぼこりと土のかけら。動きは描画側で計算し、出した時だけ書き込む。
 import * as THREE from '../lib/three.module.min.js';
+import { hill, BEND } from './bend.js';
 
 // もやもやした綿の絵
 function puff() {
@@ -30,25 +31,25 @@ export function makeDust(max) {
   const A = (n, a, s) => { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
   const ap = A('position', pos, 3), av = A('vel', vel, 3), ai = A('info', info, 4); // info: 生まれた時刻, 寿命, 大きさ, 種類(0ほこり 1土)
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 600 }, cap: { value: 160 }, puff: { value: puff() }, mud: { value: 0 }, spray: { value: spray() } },
-    vertexShader: `attribute vec3 vel; attribute vec4 info; uniform float t,k,cap,mud; varying float a; varying float kind; varying vec2 rot; varying vec2 st;
+    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 600 }, cap: { value: 160 }, puff: { value: puff() }, mud: { value: 0 }, uHill: hill, tint: { value: new THREE.Color(1, 1, 1) }, spray: { value: spray() } },
+    vertexShader: `${BEND} attribute vec3 vel; attribute vec4 info; uniform float t,k,cap,mud; varying float a; varying float kind; varying vec2 rot; varying vec2 st;
       void main(){ float h=info.x*37.+position.x*11.; rot=vec2(cos(h),sin(h)); float T=t-info.x, u=T/info.y; kind=info.w;
         if(u<0.||u>1.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; a=0.; return; }
         vec3 p = kind>.5 ? position+vel*T-vec3(0.,5.5*T*T,0.) : position+vel*(1.-exp(-3.2*T))/3.2+vec3(0.,.35*T,0.);
         float gone=1.; if(kind>.5&&p.y<0.){ p.y=.02; gone=1.-mud; }
-        vec4 e=modelViewMatrix*vec4(p,1.); vec2 sv=(modelViewMatrix*vec4(vel-vec3(0.,11.*T,0.),0.)).xy; float sl=length(sv); st=sl>.01?sv/sl:vec2(0.,1.); gl_Position=projectionMatrix*e;
+        p.y+=hillY(p.z); vec4 e=modelViewMatrix*vec4(p,1.); vec2 sv=(modelViewMatrix*vec4(vel-vec3(0.,11.*T,0.),0.)).xy; float sl=length(sv); st=sl>.01?sv/sl:vec2(0.,1.); gl_Position=projectionMatrix*e;
         gl_PointSize=min(cap, info.z*(kind>.5?1.:.45+1.35*u)*k/-e.z);
         a = kind>.5 ? (1.-u*u*u)*gone : 1.35*(1.-u)*(1.-.4*u)*min(1.,u*9.); }`,
-    fragmentShader: `varying float a; varying float kind; varying vec2 rot; varying vec2 st; uniform sampler2D puff,spray; uniform float mud;
+    fragmentShader: `varying float a; varying float kind; varying vec2 rot; varying vec2 st; uniform sampler2D puff,spray; uniform float mud; uniform vec3 tint;
       void main(){ vec2 q=gl_PointCoord-.5; if(kind>.5&&mud>.5){ // 飛ぶ向きに伸びた、いびつな泥の粒
           vec2 w=vec2(dot(q,vec2(st.x,-st.y)),dot(q,vec2(st.y,st.x))); w.y*=1.9+w.x*1.6+.22*sin(w.x*11.+rot.x*6.); float e=dot(w,w)*4.; if(e>1.) discard;
-          gl_FragColor=vec4(mix(vec3(.085,.046,.024),vec3(.23,.145,.085),smoothstep(.12,-.22,q.y+q.x*.4)),a*smoothstep(1.,.7,e));
+          gl_FragColor=vec4(mix(vec3(.085,.046,.024),vec3(.23,.145,.085),smoothstep(.12,-.22,q.y+q.x*.4)),a*smoothstep(1.,.7,e)); gl_FragColor.rgb*=tint;
           #include <colorspace_fragment>
           return; }
         float d=dot(q,q)*4.; if(d>1.) discard;
         vec2 pq=vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x)+.5; float c=mud>.5?texture2D(spray,pq).a:texture2D(puff,pq).a;
         gl_FragColor = kind>.5 ? vec4(.12,.05,.02,a)
-          : vec4(mix(mix(vec3(.66,.47,.30),vec3(.40,.245,.135),gl_PointCoord.y),mix(vec3(.44,.32,.215),vec3(.19,.118,.066),gl_PointCoord.y),mud),a*c*(1.+.5*mud));
+          : vec4(mix(mix(vec3(.66,.47,.30),vec3(.40,.245,.135),gl_PointCoord.y),mix(vec3(.44,.32,.215),vec3(.19,.118,.066),gl_PointCoord.y),mud),a*c*(1.+.5*mud)); gl_FragColor.rgb*=tint;
         #include <colorspace_fragment>
       }`,
   });

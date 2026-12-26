@@ -16,6 +16,23 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c9252d'/%3E%3Cpath d='M20 30C8 28 8 14 12 9c2 8 6 11 14 12zM44 30c12-2 12-16 8-21-2 8-6 11-14 12z' fill='%23fff1cf'/%3E%3Cpath d='M18 26q14-10 28 0l-5 22q-9 12-18 0z' fill='%23f2b632'/%3E%3C/svg%3E">
 <link rel="modulepreload" href="lib/three.module.min.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/tuning.js">
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/rival.js">
+<link rel="modulepreload" href="js/bend.js">
+<link rel="modulepreload" href="js/daily.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="modulepreload" href="js/models.js">
+<link rel="modulepreload" href="js/team.js">
+<link rel="modulepreload" href="js/deco.js">
+<link rel="modulepreload" href="js/photo.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/dust.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/input.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="preload" href="assets/team.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -29,6 +46,9 @@
     <h1 class="txt" data-t="title">牛レース</h1>
     <div class="row">
       <button id="start" class="main" disabled data-t="load">読み込み中…</button>
+      <button id="daily" disabled data-t="daily">今日の2頭</button>
+    </div>
+    <div class="row sub">
       <button id="deco" data-t="deco">飾り</button>
       <button id="how" data-t="how">遊び方</button>
     </div>
@@ -38,7 +58,7 @@
   <section id="howto" class="txt">
     <h2 data-t="how">遊び方</h2>
     <ul>
-      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h6"></li><li data-t="h7"></li><li data-t="h8"></li><li data-t="h5"></li>
+      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h6"></li><li data-t="h7"></li><li data-t="h9"></li><li data-t="h10"></li><li data-t="h8"></li><li data-t="h5"></li>
       <li class="pc" data-t="pc"></li>
     </ul>
     <button id="back" class="main" data-t="back">もどる</button>

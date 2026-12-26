@@ -1,6 +1,8 @@
 import * as THREE from '../lib/three.module.min.js';
 import { TUNING } from './tuning.js';
-import { Race, STEP } from './sim.js';
+import { Race, STEP, pickKinds, crowdAt } from './sim.js';
+import { hillY } from './bend.js';
+import { daily, today, seeded } from './daily.js';
 import { Rival } from './rival.js';
 import { readTeam, splat } from './models.js';
 import { Team } from './team.js';
@@ -22,7 +24,7 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math
 const sel = $('lang');
 for (const [k, n] of LANGS) sel.add(new Option(n, k));
 let ready = false;
-function applyLang(v, save) { sel.value = setLang(v, save); if (ready) $('start').textContent = tr('start'); fitTitle(); }
+function applyLang(v, save) { sel.value = setLang(v, save); if (ready) $('start').textContent = tr('start'); if (ready) dailyLabel(); fitTitle(); }
 sel.onchange = () => applyLang(sel.value, true);
 
 // ---- 画面の大きさ。縦に持っているときは中身を横向きに回す ----
@@ -67,16 +69,19 @@ const FIRST = Math.max(1, Math.min(30, parseInt(new URLSearchParams(location.sea
 const show = (s) => { app.dataset.screen = s; };
 let best = 0; try { best = +localStorage.getItem('karapan.best') || 0; } catch (e) { /* 保存できない環境 */ }
 function setup() {
-  const flip = Math.random() < 0.5; kinds = flip ? ['hasty', 'calm'] : ['calm', 'hasty'];
-  side = Math.random() < 0.5 ? -1 : 1; const stage = mode === 'title' ? 'grass' : TUNING.stage(round), sink = TUNING.stages[stage].sink; me.reset(side * TUNING.course.laneX, sink); foe.reset(-side * TUNING.course.laneX, sink);
+  const rnd = day ? seeded(day) : Math.random; stage = mode === 'title' ? 'grass' : day ? DAYS[Math.floor(rnd() * 4)] : TUNING.stage(round);
+  const hard = day ? TUNING.daily.round : round; kinds = pickKinds(hard, stage, rnd);
+  side = rnd() < 0.5 ? -1 : 1; me.reset(side * TUNING.course.laneX, stage, rnd); foe.reset(-side * TUNING.course.laneX, stage, rnd);
   me.wear(closet.wear); world.setStage(stage); audio.wet = stage === 'mud'; dust.u.mud.value = audio.wet ? 1 : 0; splat.value = 0; risk = false;
-  race = new Race(kinds, round); rival = new Rival(round); acc = 0; kick = shake = 0; resultShown = false; shot = false; gift = null; setPhoto(null); nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
+  race = new Race(kinds, hard, rnd, stage); rival = new Rival(hard, rnd, stage); rival.race.bumps = race.bumps; world.setBumps(race.bumps); dust.u.tint.value.set(stage === 'fest' ? 0xc08a78 : 0xffffff); foeEnd = false; acc = 0; kick = shake = 0; resultShown = false; shot = false; gift = null; setPhoto(null); nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
 }
-function begin(r) {
-  round = r; if (r === 0) syncSum = 0;
-  mode = 'intro'; setup(); modeT = 0; introStep = 0; show('race'); snapCam(); hudText = '-'; hud(); $('hRound').textContent = tr('round', { n: r + 1 }) + (audio.wet ? ' · ' + tr('mud') : '');
+let day = '', stage = 'grass', foeEnd = false; const DAYS = ['grass', 'mud', 'hill', 'fest']; // day: 今日の2頭の日付
+const place = () => ({ mud: ' · ' + tr('mud'), hill: ' · ' + tr('hill'), fest: ' · ' + tr('fest') }[stage] || '');
+function begin(r, d = '') {
+  round = r; day = d; if (r === FIRST) syncSum = 0;
+  mode = 'intro'; setup(); modeT = 0; introStep = 0; show('race'); snapCam(); hudText = '-'; hud(); $('hRound').textContent = (day ? tr('daily') : tr('round', { n: r + 1 })) + place();
 }
-function toTitle() { round = 0; mode = 'title'; setup(); modeT = 0; show('title'); snapCam(); hud(); }
+function toTitle() { round = 0; day = ''; mode = 'title'; setup(); modeT = 0; show('title'); snapCam(); hud(); }
 
 // 相手との差と、2組の進み。自分の2頭のずれは数字にしない
 let hudText = ''; const warn = $('warn').children, warnOn = [0, 0];
@@ -113,7 +118,9 @@ function intro(dt) {
         audio.play('snort', { gain: 0.75, pan, rate: 1.05 + Math.random() * 0.2 });
         dust.fan(x, race ? -race.dist - 0.4 : 0, i ? 1 : -1, 0.7, 5);
         for (const s of [-1, 1]) dust.add(x + s * 0.06, 1.25, -1.95, s * 0.5, -0.1, -0.9, 0.5, 0.22, 0);
-      } else if (modeT < 0.5) audio.play('moo', { gain: 0.4, pan });
+      } else if (kd === 'show') { if (modeT < 0.5 || (modeT > 1.6 && modeT < 2.4)) audio.play('moo', { gain: 0.42, pan, rate: 1.4 }); }
+      else if (kd === 'buddy') { if (modeT > 0.7 && modeT < 2.4) audio.play('moo', { gain: 0.26, pan: pan * 0.5, rate: 1.12 + 0.1 * Math.random() }); }
+      else if (modeT < 0.5) audio.play('moo', { gain: 0.4, pan });
       else if (modeT > 1.6 && modeT < 2.4) audio.play('sigh', { gain: 0.45, pan });
     });
   }
@@ -139,24 +146,27 @@ function onEvent(e, delay) {
     audio.play('boom', { gain: 1, delay }); audio.play('gong', { gain: 0.45, delay }); audio.note(1, 0.4, delay);
     const n = Math.ceil(22 * DUST); dust.fan(x - 0.9, z + 0.4, -1, 3, n); dust.fan(x + 0.9, z + 0.4, 1, 3, n);
     if (navigator.vibrate) navigator.vibrate(22);
+  } else if (e.type === 'bump') {
+    audio.bump(e.side); hopAt.push(race.dist + 1.98 / VIEW); dust.fan(x + (e.side ? 0.95 : -0.95), z, e.side ? 1 : -1, 1.1, Math.ceil(6 * DUST));
   } else if (e.type === 'tier') {
     kick = Math.max(kick, 0.6); audio.note(1 + e.tier, 0.42, delay); audio.note(3 + e.tier, 0.3, delay + 0.07);
   } else if (e.type === 'finish') {
-    mode = 'goal'; modeT = 0; if (audio.wet) splat.value = Math.min(1, splat.value + 0.35); won = round + 1 - FIRST; syncSum += race.syncTotal; saveBest(); if (!FIRST) gift = closet.win(); audio.play('gong', { gain: 0.8 });
+    mode = 'goal'; modeT = 0; if (day) { daily.set(day, race.time); dailyLabel(); } if (audio.wet) splat.value = Math.min(1, splat.value + 0.35); won = round + 1 - FIRST; syncSum += race.syncTotal; saveBest(); if (!FIRST && !day) gift = closet.win(); audio.play('gong', { gain: 0.8 });
     [1, 3, 4, 6, 8].forEach((k, i) => audio.note(k, 0.45, i * 0.11));
     dust.fan(x - 0.9, z, -1, 3, Math.ceil(24 * DUST)); dust.fan(x + 0.9, z, 1, 3, Math.ceil(24 * DUST));
   } else if (e.type === 'lose') {
-    mode = 'lose'; modeT = 0; won = round - FIRST; syncSum += race.syncTotal; saveBest(); shake = e.why === 'edge' ? 3 : 0;
+    mode = 'lose'; modeT = 0; if (day) { daily.set(day, null); dailyLabel(); } won = round - FIRST; syncSum += race.syncTotal; saveBest(); shake = e.why === 'edge' ? 3 : 0;
     audio.play('boom', { gain: 0.8, rate: 0.7 }); [4, 3, 1, 0].forEach((k, i) => audio.note(k, 0.4, 0.15 + i * 0.2));
     if (e.why === 'edge') { dust.fan(x, z, Math.sign(race.x), 2.6, Math.ceil(26 * DUST)); dust.fan(x, z, -Math.sign(race.x), 1.4, Math.ceil(12 * DUST)); if (navigator.vibrate) navigator.vibrate([40, 40, 80]); }
   }
 }
-function saveBest() { if (won > best && !FIRST) { best = won; try { localStorage.setItem('karapan.best', best); } catch (e) { /* 保存できない環境 */ } } }
+function saveBest() { if (won > best && !FIRST && !day) { best = won; try { localStorage.setItem('karapan.best', best); } catch (e) { /* 保存できない環境 */ } } }
 function result() {
   const lose = mode === 'lose', put = (i, k, v) => { $('k' + i).textContent = tr(k); $('v' + i).textContent = v; };
   $('rHead').textContent = tr(lose ? race.lost === 'edge' ? 'edge' : 'late' : 'win');
-  if (lose) { put(1, 'won', won); put(2, 'best', best); } else { put(1, 'time', seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
-  $('again').textContent = tr(lose ? 'again' : 'next'); $('got').textContent = gift ? tr('got') : ''; show('result'); fitHead();
+  if (day) { put(1, 'time', lose ? '–' : seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
+  else if (lose) { put(1, 'won', won); put(2, 'best', best); } else { put(1, 'time', seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
+  $('again').textContent = tr(day ? 'start' : lose ? 'again' : 'next'); $('got').textContent = day ? tr('dcome') : gift ? tr('got') : ''; show('result'); fitHead();
 }
 function fitHead() { const e = $('rHead'); e.style.fontSize = ''; const w = e.scrollWidth, max = $('card').clientWidth; if (w > max) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * max / w + 'px'; }
 
@@ -168,10 +178,11 @@ function snapshot() {
   shot = true; const id = race, x = me.lane + race.x, z = seenZ(), S = -side;
   const shoot = (w, h) => {
     renderer.setPixelRatio(1); renderer.setSize(w, h, false); lens.position.set(x + S * 0.9, 2.35, z - 8.0); lens.lookAt(x + S * 0.02, 1.13, z); lens.updateMatrixWorld();
+    lens.position.y += hillY(z - 8) + (me.cart ? 0.5 : 0); lens.lookAt(x + S * 0.02, 1.13 + hillY(z) + (me.cart ? 0.22 : 0), z); lens.updateMatrixWorld();
     dust.u.k.value = h / (2 * Math.tan(lens.fov * Math.PI / 360)); dust.u.cap.value = h * 0.2; streaks.o.visible = false;
     world.update(lens, clock, x, z, cheer); renderer.render(scene, lens); return canvas;
   };
-  const line = tr('round', { n: round + 1 }) + (audio.wet ? ' · ' + tr('mud') : '') + (mode === 'goal' ? ' · ' + seconds(race.time) : '');
+  const line = (day ? tr('daily') + ' ' + day.slice(5).replace('-', '/') : tr('round', { n: round + 1 })) + place() + (mode === 'goal' ? ' · ' + seconds(race.time) : '');
   takePhoto(shoot, { title: tr('title'), line, url: SHARE_URL, mud: audio.wet }).then((b) => { if (race === id && b) setPhoto(b); });
   renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); pointScale(); audio.play('shutter', { gain: 0.5 });
 }
@@ -182,7 +193,7 @@ function step(dt) {
   if (mode === 'intro') intro(dt);
   if (mode === 'run') {
     acc += dt;
-    for (let k = 0; acc >= STEP && mode === 'run'; k++) { acc -= STEP; race.step(); const n = race.events.length; for (let i = 0; i < n; i++) onEvent(race.events[i], k * STEP); if (mode === 'run') { stepFoe(); if (rival.race.done) { race.lose('late'); onEvent({ type: 'lose', why: 'late' }, 0); } else pass(); } }
+    for (let k = 0; acc >= STEP && mode === 'run'; k++) { acc -= STEP; race.step(); const n = race.events.length; for (let i = 0; i < n; i++) onEvent(race.events[i], k * STEP); if (mode === 'run') { if (!rival.race.done) stepFoe(); if (rival.race.done && !day) { race.lose('late'); onEvent({ type: 'lose', why: 'late' }, 0); } else pass(); } }
     if (mode === 'run' && race.dist > dash) { dash += race.speed * 0.28; audio.play('tick', { gain: 0.7, rate: 0.9 + (race.dist - 100) * 0.018 }); } // 最後の30m：太鼓が急がせる
   }
   if (mode === 'goal' || mode === 'lose') {
@@ -191,10 +202,13 @@ function step(dt) {
     race.x = out ? Math.sign(race.x) * Math.min(TUNING.course.halfWidth - 0.9, Math.abs(race.x) + race.speed * 0.09 * dt) : race.x * Math.exp(-dt * 0.8);
     for (const b of race.bulls) { b.pace = lerp(b.pace, 0.1, dt * 1.2); b.phase = (b.phase + dt * race.speed * 0.3) % 1; }
     foeAcc += dt; while (foeAcc >= STEP) { foeAcc -= STEP; if (!rival.race.done) stepFoe(); }
+  }
+  if (mode === 'run' || mode === 'goal' || mode === 'lose') { // 先に着いた相手は、流して止まる
     if (rival.race.done) { const r = rival.race; r.speed *= Math.exp(-dt * 1.0); r.dist += r.speed * r.factor * dt; r.heading *= Math.exp(-dt * 3); for (const b of r.bulls) { b.pace = lerp(b.pace, 0.1, dt * 1.2); b.phase = (b.phase + dt * r.speed * 0.3) % 1; } }
-    if (modeT > (mode === 'goal' ? 1.3 : 1.2) && !resultShown) { resultShown = true; result(); }
+    if (mode !== 'run' && modeT > (mode === 'goal' ? 1.3 : 1.2) && !resultShown) { resultShown = true; result(); }
   }
   if (mode === 'run' || mode === 'intro') hud(); else if (warnOn[0] || warnOn[1]) hud();
+  while (hopAt.length && race.dist >= hopAt[0]) { hopAt.shift(); me.bump(); }
   if (audio.wet && (mode === 'run' || mode === 'goal')) splat.value = Math.min(1, splat.value + dt * race.speed * (race.synced ? 0.012 : 0.006));
   if (mode === 'run') { // 端から立て直したら、観客がわく
     if (race.danger > 0.68) risk = true; else if (risk && race.danger < 0.42) { risk = false; roar = Math.max(roar, 0.8); audio.note(3, 0.4); audio.note(5, 0.4, 0.09); }
@@ -202,6 +216,7 @@ function step(dt) {
   kick *= Math.exp(-dt * 1.9); shake *= Math.exp(-dt * 9);
   audio.wind(mode === 'run' || mode === 'goal' ? race.speed : 0, race.synced);
   cheer = mode === 'goal' ? 1.2 : mode === 'lose' ? 0.05 : mode === 'run' ? (race.synced ? 0.7 + 0.12 * Math.min(4, race.tier) : 0.35) + roar + clamp(1 - Math.abs(race.dist - rival.race.dist) / 6, 0, 1) * 0.3 * (race.dist / 130) : 0.2;
+  if (mode === 'run') cheer += 0.3 * crowdAt(race.dist) + (stage === 'fest' ? 0.12 : 0);
   roar *= Math.exp(-dt * 1.3);
   audio.crowd(mode === 'title' ? 0 : cheer * 0.42);
 }
@@ -214,7 +229,8 @@ function stepFoe() {
     if (e.type === 'hoof') {
       if (e.beat === 0) audio.play('hoof1', { gain: 0.32 / (1 + d * 0.15), pan: -side * 0.95, rate: 0.72 });
       const sx = e.side ? 1 : -1, fast = r.paceGap > 0 ? 0 : 1; if (z < seenZ() + 3 && (r.synced || e.side === fast) && e.beat !== 1) dust.fan(x + sx * 0.95, z + 0.5, sx, r.synced ? 1.7 : 1, Math.ceil(5 * DUST), -r.speed * VIEW * 0.72);
-    } else if (e.type === 'sync' && d < 12) audio.play('call1', { gain: 0.16, pan: -side * 0.8, rate: 0.85 });
+    } else if (e.type === 'bump') foe.bump();
+    else if (e.type === 'sync' && d < 12) audio.play('call1', { gain: 0.16, pan: -side * 0.8, rate: 0.85 });
   }
 }
 // 抜いた、抜かれた
@@ -224,7 +240,7 @@ function pass() {
   $('hTime').animate?.([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
   if (ahead > 0) { audio.note(4, 0.5); audio.note(6, 0.45, 0.08); audio.note(8, 0.45, 0.16); kick = Math.max(kick, 0.7); roar = 1; } else { audio.note(2, 0.4); audio.note(0, 0.4, 0.12); roar = 0.6; }
 }
-let roar = 0, risk = false;
+let roar = 0, risk = false; const hopAt = [];
 
 // ---- 絵の更新 ----
 function pose(dt) {
@@ -247,13 +263,14 @@ function aim() {
 }
 let boost = 0; // 0..1 そろって伸びている度合い
 function snapCam() { aim(); camPos.copy(tp); camAt.copy(ta); }
+const look = new THREE.Vector3();
 function moveCam(dt) {
   boost = lerp(boost, mode === 'run' && race.synced ? 0.55 + 0.45 * Math.min(1, race.tier / 4) : 0, Math.min(1, dt * 4));
   aim(); const k = mode === 'run' ? 1 - Math.exp(-dt * 9) : 1;
-  camPos.set(lerp(camPos.x, tp.x, k), tp.y, tp.z); camAt.set(lerp(camAt.x, ta.x, k), ta.y, ta.z); camera.position.copy(camPos);
+  camPos.set(lerp(camPos.x, tp.x, k), tp.y, tp.z); camAt.set(lerp(camAt.x, ta.x, k), ta.y, ta.z); camera.position.copy(camPos); const up = me.cart && mode !== 'title' ? 0.72 : 0; camera.position.y += hillY(camPos.z) + up; look.copy(camAt); look.y += hillY(camAt.z) + up * 0.7;
   const v = mode === 'run' ? race.speed : 0, j = v * 0.0011 * (1 + boost); // 速いほど細かく揺れる
   camera.position.y += Math.sin(clock * 47) * j + Math.sin(clock * 60) * 0.02 * shake; camera.position.x += Math.sin(clock * 39) * j;
-  camera.lookAt(camAt); camera.rotateZ(mode === 'run' ? -race.heading * 0.22 : 0);
+  camera.lookAt(look); camera.rotateZ(mode === 'run' ? -race.heading * 0.22 : 0);
   const f = mode === 'run' ? 62 + clamp(race.speed - 4, 0, 9) * 1.8 + boost * 8 + kick * 9 : mode === 'title' ? 50 : 56;
   fov = lerp(fov, f, Math.min(1, dt * 7));
   camera.fov = W / H < 1.6 ? Math.min(100, fov * 1.1) : fov; camera.updateProjectionMatrix(); pointScale();
@@ -268,6 +285,7 @@ function adapt(ms) {
   const avg = sum / cnt; sum = cnt = 0;
   if (before) { if (avg > before * 0.93) { ratio /= 0.8; settled = true; before = 0; apply(); return; } before = 0; }
   if (avg > 24 && !small) { small = true; world.sun.shadow.mapSize.setScalar(256); world.sun.shadow.map?.dispose(); world.sun.shadow.map = null; }
+  if (avg > 28 && ratio <= 0.9 && world.sun.castShadow) { world.sun.castShadow = false; me.softShadow(world); } // それでも重い端末は、影を丸い影に替える
   if (avg > 19.5 && ratio > 0.9) { before = avg; ratio *= 0.8; apply(); }
 }
 function apply() { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); }
@@ -291,7 +309,7 @@ $('start').onclick = async () => {
 async function goWide() { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 使えない端末はそのまま */ } }
 $('how').onclick = () => { show('howto'); $('howto').scrollTop = 0; };
 $('back').onclick = () => show('title');
-$('again').onclick = () => { audio.resume(); begin(mode === 'goal' ? round + 1 : FIRST); };
+$('again').onclick = () => { audio.resume(); begin(!day && mode === 'goal' ? round + 1 : FIRST); };
 $('home').onclick = toTitle;
 // 飾りの棚。その場で牛に付けて見せる
 const PAINT = { cloth: ['', 'linear-gradient(#a8232a 60%,#e3b13c 60% 72%,#a8232a 72%)', 'linear-gradient(#23386f 40%,#efe6d2 40% 60%,#23386f 60%)', 'conic-gradient(#b3242a 25%,#e0a92f 0 50%,#1f8577 0 75%,#d5527c 0)'], horn: ['', '#e0a92f', 'linear-gradient(90deg,#b3242a 20%,#e0a92f 0 40%,#1f8577 0 60%,#f1e8d6 0 80%,#27407c 0)', 'radial-gradient(#b3242a 30%,#e0a92f 32% 55%,#1f8577 57%)'], bell: ['', 'radial-gradient(#6e2320 45%,#e0a92f 47%)', 'radial-gradient(#e0a92f 45%,#b3242a 47%)', 'conic-gradient(#d5527c 17%,#e0a92f 0 33%,#1f8577 0 50%,#f1e8d6 0 67%,#27407c 0 83%,#b3242a 0)'] };
@@ -307,11 +325,16 @@ function shelf() {
     }
   }
 }
+const dailyLabel = () => { const v = daily.get(); $('daily').textContent = tr('daily') + (v ? (v.time ? ' ✓ ' + seconds(v.time) : ' ✓') : ''); };
+$('daily').onclick = async () => {
+  if (!ready || busy) return; if (daily.get()) { toast(tr('dcome')); return; }
+  busy = true; if (TOUCH && document.documentElement.requestFullscreen) goWide(); await audio.unlock(); busy = false; begin(FIRST, today());
+};
 $('deco').onclick = () => { if (!ready) return; shelf(); foe.root.visible = false; show('closet'); };
 $('done').onclick = () => { foe.root.visible = true; show('title'); };
 $('save').onclick = () => { if (!photo) return; const a = document.createElement('a'); a.href = photoURL; a.download = `karapan-${round + 1}.jpg`; a.click(); };
 $('share').onclick = async () => {
-  const text = tr('msg', { n: won, s: seconds(syncSum) }) + ' #techgym';
+  const text = (day ? tr('dmsg', { s: race.lost ? '–' : seconds(race.time) }) : tr('msg', { n: won, s: seconds(syncSum) })) + ' #techgym';
   if (navigator.share && TOUCH) {
     const f = photo && new File([photo], 'karapan.jpg', { type: 'image/jpeg' }), withPhoto = { text: text + '\n' + SHARE_URL, files: [f] }; // 写真を添えられる端末では一緒に送る
     if (f && navigator.canShare?.(withPhoto)) { try { await navigator.share(withPhoto); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -332,5 +355,5 @@ applyLang(firstLang()); resize();
   await build3D(); setup(); resize(); snapCam(); hud();
   dust.fan(0, 0, 1, 0.01, 2); me.wear({ cloth: 1, horn: 1, bell: 1 }); renderer.compile(scene, camera); me.wear(closet.wear); run(true);
   await audio.prepare();
-  ready = true; $('start').disabled = false; $('start').textContent = tr('start');
+  ready = true; dailyLabel(); $('start').disabled = $('daily').disabled = false; $('start').textContent = tr('start');
 })();

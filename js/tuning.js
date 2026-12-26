@@ -11,6 +11,8 @@ export const TUNING = {
   bulls: {
     hasty: { max: 1.42, rest: 0.58, rise: 1.25, fall: 0.80, delay: 0.04, whim: 0.2, vary: 0.13 },
     calm:  { max: 1.14, rest: 0.45, rise: 0.85, fall: 0.60, delay: 0.30, whim: 0.14, vary: 0.05 },
+    show:  { max: 1.20, rest: 0.48, rise: 1.15, fall: 0.75, delay: 0.12, whim: 0.12, vary: 0.06, crowd: 0.55 }, // 見えっぱり：観客の多い所で勢いに足す分
+    buddy: { max: 1.26, rest: 0.48, rise: 1.0, fall: 0.68, delay: 0.18, whim: 0.17, vary: 0.05, follow: 0.28 }, // 仲良し：相手の勢いに寄っていく強さ
   },
   startPace: 0.3,
 
@@ -37,8 +39,18 @@ export const TUNING = {
   stages: {
     grass: { base: 1, response: 1, gain: 1, straighten: 1, sink: 0 },
     mud: { base: 0.99, response: 0.72, gain: 0.82, straighten: 0.6, sink: 0.1 }, // sink: 足が沈む深さ（m、見た目だけ）
+    hill: { base: 1, response: 1, gain: 0.88, straighten: 1, sink: 0 },
+    fest: { base: 1, response: 1, gain: 0.95, straighten: 1, sink: 0 },
   },
-  stage: (r) => (r % 2 ? 'mud' : 'grass'), // 2走目、4走目…が泥田
+  stage: (r) => ['grass', 'mud', 'hill', 'fest'][r % 4],
+  // 観客の多い所（m）。見えっぱりが急に速くなる
+  crowd: { zones: [[24, 40], [60, 78], [100, 122]], edge: 5 },
+  // 丘の村の土のこぶ。のった側の牛が遅れ、牛車の車輪が跳ねる
+  bumps: { first: 22, last: 118, gap: 15, jitter: 5, slow: 0.86 },
+  hills: { height: 1.15, wave: 0.075 }, // 丘の起伏（見た目だけ）
+  // 2頭の組み合わせに出てくる性格。祭りには必ず見えっぱりがいる
+  kinds: (r) => (r === 0 ? ['hasty', 'calm'] : r === 1 ? ['hasty', 'calm', 'buddy'] : ['hasty', 'calm', 'buddy', 'show']),
+  daily: { round: 2 },    // 今日の2頭の難しさ（何走目と同じか。0 から）
 
   // 勝ち抜き：r は 0 から。先にゴールしたほうが勝ち。進むほど牛は気まぐれに、曲がりやすくなる
   round: {
@@ -50,7 +62,7 @@ export const TUNING = {
 
   // 相手の組。goal 秒ごろにゴールするように走る
   rival: {
-    goal: (r) => Math.max(13.8, 16.9 - r * 0.4),
+    goal: (r) => (r === 0 ? 16.9 : Math.max(13.7, 16.3 - r * 0.4)),
     luck: 0.35,         // ゴール時刻のばらつき（±秒）
     style: 7,           // 先行型・追い込み型の差（最大 m）
     near: 0.62,         // こちらに寄せて走る強さ（接戦になりやすくする。ゴールが近づくと消える）
