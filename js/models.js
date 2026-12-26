@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { loft, bake, box, ball } from './geo.js';
 import { BEATS } from './sim.js';
 
-const GOLD = 0xd9a030, RED = 0x9e1f22, TAU = Math.PI * 2;
+const GOLD = 0xd9a030, RED = 0x9e1f22, TEAL = 0x1f7a6d, TAU = Math.PI * 2;
 export const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8a7a60 });
 const TYPES = { i2: Int16Array, i1: Int8Array, u2: Uint16Array, u1: Uint8Array, f4: Float32Array };
@@ -30,14 +30,15 @@ export function readTeam(buf) {
     g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 5200; i++) { const v = 170 + R() * 85 | 0, x = R() * 256, y = R() * 256, l = 5 + R() * 12; g.strokeStyle = `rgba(${v},${v},${v},.5)`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + 1 + R() * 3); g.stroke(); }
   });
-  const stripe = canvasTex(64, 64, (g) => { // 左半分は白（影響なし）、右半分は赤白のしま
-    g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#a3262a'; g.fillRect(32, 0, 32, 30);
+  const stripes = (color) => canvasTex(64, 64, (g) => { // 左半分は白（影響なし）、右半分は赤白のしま
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = color; g.fillRect(32, 0, 32, 30);
     for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(60,30,20,${R() * 0.12})`; g.fillRect(32 + R() * 32, R() * 64, 1, 3); }
   });
   data = {
-    bull: [geo('bull', 0), geo('bull', 1)], rider: geo('rider', 0), bones: { bull: head['bull.bones'], rider: head['rider.bones'] },
+    bull: [geo('bull', 0), geo('bull', 1)], rider: geo('rider', 0), bullL: [geo('bullL', 0), geo('bullL', 1)], riderL: geo('riderL', 0), bones: { bull: head['bull.bones'], rider: head['rider.bones'] },
     furMat: new THREE.MeshPhongMaterial({ vertexColors: true, map: fur, shininess: 22, specular: 0x33281c }),
-    cloth: new THREE.MeshLambertMaterial({ vertexColors: true, map: stripe }),
+    cloth: new THREE.MeshLambertMaterial({ vertexColors: true, map: stripes('#a3262a') }),
+    clothL: new THREE.MeshLambertMaterial({ vertexColors: true, map: stripes('#1f6b62') }),
   };
 }
 function skinned(kind, geo, m) {
@@ -54,19 +55,19 @@ const attach = (bone, parts, m = mat) => { const o = new THREE.Mesh(bake(parts),
 const LEGS = [['hL', BEATS[0], 1], ['hR', BEATS[1], 1], ['fL', BEATS[1], 0], ['fR', BEATS[2], 0]]; // 着地は足音と一致
 
 export class BullModel {
-  constructor(coat) {
-    this.root = new THREE.Group(); const s = skinned('bull', data.bull[coat], data.furMat); this.mesh = s.mesh; this.b = s.by; this.root.add(s.mesh);
+  constructor(coat, light = false) {
+    this.root = new THREE.Group(); const s = skinned('bull', data[light ? 'bullL' : 'bull'][coat], data.furMat); this.light = light; this.mesh = s.mesh; this.b = s.by; this.root.add(s.mesh);
     this.b.head.rotation.order = this.b.neck.rotation.order = 'YXZ';
     // 頭飾り、角の先、目、首の鈴
     attach(this.b.head, [
-      ...[-1, 1].flatMap((k) => [[ball(0.024, 9, 7), 0x0c0706, { p: [k * 0.098, 1.408, -1.372] }], [ball(0.021, 7, 6), GOLD, { p: [k * 0.222, 1.825, -1.297] }], [ball(0.034, 7, 6), RED, { p: [k * 0.224, 1.775, -1.27], s: [1, 0.8, 1] }]]),
+      ...[-1, 1].flatMap((k) => [[ball(0.024, 9, 7), 0x0c0706, { p: [k * 0.098, 1.408, -1.372] }], [ball(0.021, 7, 6), GOLD, { p: [k * 0.222, 1.825, -1.297] }], [ball(0.034, 7, 6), light ? TEAL : RED, { p: [k * 0.224, 1.775, -1.27], s: [1, 0.8, 1] }]]),
       [box(0.1, 0.13, 0.012), GOLD, { p: [0, 1.5, -1.365], r: [0.62, 0, 0] }], [ball(0.022, 8, 6), RED, { p: [0, 1.505, -1.375] }],
       [loft([[-0.1, 1.55, -1.31, 0.014], [0, 1.575, -1.325, 0.016], [0.1, 1.55, -1.31, 0.014]], 5), RED],
     ], shiny);
-    const ring = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; ring.push([ball(0.03, 6, 5), i % 4 ? RED : GOLD, { p: [Math.cos(a) * 0.168, 1.245 + Math.sin(a) * 0.215, -0.845 + Math.sin(a) * 0.1] }]); }
+    const ring = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; ring.push([ball(0.03, 6, 5), i % 4 ? (light ? TEAL : RED) : GOLD, { p: [Math.cos(a) * 0.168, 1.245 + Math.sin(a) * 0.215, -0.845 + Math.sin(a) * 0.1] }]); }
     attach(this.b.neck, ring, shiny);
   }
-  setCoat(c) { this.mesh.geometry = data.bull[c]; }
+  setCoat(c) { this.mesh.geometry = data[this.light ? 'bullL' : 'bull'][c]; }
   // 走り。後ろ脚は「ひざ」と「かかと」が逆向きに曲がる
   run(phase, amp, push, t) {
     const B = this.b, w = (phase - 0.16) * TAU;
@@ -103,13 +104,13 @@ export class BullModel {
   }
 }
 
-export function makeRig() {
+export function makeRig(light = false) {
   const g = new THREE.Group(), wood = (x, y, z) => (Math.sin(z * 37 + x * 90) + Math.sin(z * 11 + y * 60) > 0.5 ? 0x5a3d25 : 0x6b4a2d);
   const bamboo = (x, y, z) => (((z * 2.6) % 1 + 1) % 1 < 0.08 ? 0x6d5a34 : 0xa88c52);
   const line = (a, b, r1, r2, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, r1 + (r2 - r1) * u]; });
   const M = (parts, m = mat) => { const o = new THREE.Mesh(bake(parts), m); o.castShadow = true; return o; };
   const yoke = M([
-    [loft([[-1.4, 1.66, -0.95, 0.03], [-1.2, 1.575, -0.95, 0.045], [-0.95, 1.535, -0.95, 0.055], [-0.6, 1.59, -0.95, 0.055], [0, 1.62, -0.95, 0.06], [0.6, 1.59, -0.95, 0.055], [0.95, 1.535, -0.95, 0.055], [1.2, 1.575, -0.95, 0.045], [1.4, 1.66, -0.95, 0.03]], 9), 0x7a2a1c],
+    [loft([[-1.4, 1.66, -0.95, 0.03], [-1.2, 1.575, -0.95, 0.045], [-0.95, 1.535, -0.95, 0.055], [-0.6, 1.59, -0.95, 0.055], [0, 1.62, -0.95, 0.06], [0.6, 1.59, -0.95, 0.055], [0.95, 1.535, -0.95, 0.055], [1.2, 1.575, -0.95, 0.045], [1.4, 1.66, -0.95, 0.03]], 9), light ? 0x1f5a50 : 0x7a2a1c],
     ...[-1.4, -0.45, 0.45, 1.4].map((x) => [ball(0.045, 8, 6), GOLD, { p: [x, Math.abs(x) > 1 ? 1.67 : 1.6, -0.95] }]),
     ...[-1.2, -0.7, 0.7, 1.2].map((x) => [loft([[x, 1.6, -0.95, 0.016], [x, 1.02, -0.9, 0.013]], 6), 0x5a3d25]),
   ]);
@@ -118,12 +119,12 @@ export function makeRig() {
     P(1), P(-1),
     ...[-1, 1].map((s) => [loft([[s * 0.3, 0.2, 1.4, 0.035, 0.03], [s * 0.3, 0.06, 1.62, 0.04, 0.035], [s * 0.3, 0.035, 2.0, 0.04, 0.035], [s * 0.3, 0.035, 2.42, 0.035, 0.03]], 8), wood]),
     ...[1.72, 1.87, 2.02, 2.17, 2.32].map((z, i) => [box(0.72, 0.03, 0.12), i % 2 ? 0x73502f : 0x644427, { p: [0, 0.1, z], r: [0, 0.02 * (i % 3 - 1), 0] }]),
-    ...[-1, 1].map((s) => [loft(line([s * 0.3, 0.45, 1.33], [s * 0.27, 0.99, 1.5], 0.024, 0.02, 4), 7), bamboo]), [loft(line([-0.36, 0.99, 1.5], [0.36, 0.99, 1.5], 0.022, 0.022, 4), 7), 0x7a2a1c],
+    ...[-1, 1].map((s) => [loft(line([s * 0.3, 0.45, 1.33], [s * 0.27, 0.99, 1.5], 0.024, 0.02, 4), 7), bamboo]), [loft(line([-0.36, 0.99, 1.5], [0.36, 0.99, 1.5], 0.022, 0.022, 4), 7), light ? 0x1f5a50 : 0x7a2a1c],
     ...[0, 0.6].map((z) => [loft(line([-0.27, 1.1 - z * 0.49, z], [0.27, 1.1 - z * 0.49, z], 0.024, 0.024, 3), 6), 0x8d7443]),
     ...[-0.2, 0.2].flatMap((x) => [0, 1, 2].map((i) => [new THREE.TorusGeometry(0.055, 0.01, 5, 10), 0xc9b58a, { p: [x * (1 + 0.02 * i), 1.52 - i * 0.012, -0.86 + i * 0.03] }])),
   ]);
   g.add(yoke, sled);
-  const s = skinned('rider', data.rider, data.cloth), rider = new THREE.Group(); rider.position.set(0, 0.115, 1.98); rider.add(s.mesh); g.add(rider);
+  const s = skinned('rider', light ? data.riderL : data.rider, light ? data.clothL : data.cloth), rider = new THREE.Group(); rider.position.set(0, 0.115, 1.98); rider.add(s.mesh); g.add(rider);
   for (const n of ['L0', 'R0']) s.by[n].rotation.order = 'YXZ';
   return { root: g, yoke, sled, rider, b: s.by };
 }

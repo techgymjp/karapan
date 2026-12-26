@@ -33,11 +33,12 @@ export class Race {
   // kinds: ['hasty','calm'] のように左・右の順
   constructor(kinds, round = 0, rnd = Math.random) {
     this.bulls = kinds.map((k) => new Bull(k, rnd, T.round.whim(round)));
-    this.limit = T.round.limit(round); this.turnGain = T.turn.gain * T.round.turn(round);
+    this.turnGain = T.turn.gain * T.round.turn(round);
     this.bulls[1].phase = 0.35 + rnd() * 0.3;
     this.time = 0; this.dist = 0; this.x = 0; this.heading = 0; this.speed = 0;
     this.synced = false; this.syncRun = 0; this.syncTotal = 0; this.tier = 0;
-    this.near = 0; this.done = false; this.lost = null; // lost: 'edge' コースの外 / 'time' 時間切れ
+    this.near = 0; this.done = false; this.lost = null; // lost: 'edge' コースの外 / 'late' 相手が先にゴール
+    this.factor = 1; this.safe = false;          // 相手の組だけが使う：速さの倍率、端で止まらない
     this.events = [];         // {type, ...} 1ステップごとに空にする
   }
 
@@ -76,18 +77,17 @@ export class Race {
     this.heading -= this.heading * (this.synced ? U.straightenSync : U.straighten) * dt;
     this.heading = Math.max(-U.max, Math.min(U.max, this.heading));
     this.x += Math.sin(this.heading) * this.speed * dt;
-    this.dist += Math.cos(this.heading) * this.speed * dt;
+    this.dist += Math.cos(this.heading) * this.speed * this.factor * dt;
 
     if (!this.done && this.dist >= T.course.length) { this.done = true; ev.push({ type: 'finish' }); return; }
 
     if (this.done) return;
-    if (this.danger >= 1) this.lose('edge');
-    else if (this.time >= this.limit) this.lose('time');
+    if (this.safe) { const m = (T.course.halfWidth - T.course.teamHalfWidth) * 0.6; if (Math.abs(this.x) > m) { this.x = Math.sign(this.x) * m; this.heading *= 0.9; } }
+    else if (this.danger >= 1) this.lose('edge');
   }
 
   // 0 = まん中、1 = 端
   get danger() { return Math.abs(this.x) / (T.course.halfWidth - T.course.teamHalfWidth); }
-  get left() { return Math.max(0, this.limit - this.time); }
   lose(why) { this.done = true; this.lost = why; this.breakSync(); this.events.push({ type: 'lose', why }); }
 
   stepFeet(dt, pull) {

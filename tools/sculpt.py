@@ -155,12 +155,12 @@ def paint_bull(v, n, ao, rng, main, pale, dark, muz):
     c = mixc(c, C(0xb9a78c), ((y > 1.585) & (z < -1.12)) * 1.); c = mixc(c, C(0x3a302a), ss(1.7, 1.8, y))
     c = mixc(c, C(0x2c231f), ss(.088, .078, y)); c = mixc(c, C(0x1f1714), ((z > .97) * ss(.74, .66, y)))
     return np.clip(c * (.34 + .66 * ao)[:, None], 0, 255)
-def paint_rider(v, n, ao):
+def paint_rider(v, n, ao, scarf):
     x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]; c = np.tile(C(0x8a5533), (len(v), 1)); armline = 1.235 - x * .0
     arm = x > .205; shirt = (y > .84) & (y < 1.29) & (~arm | (y > .885 + (x - .3) * .4)); pants = (y > .2) & (y <= .84) & (x < .26)
     c[pants] = C(0x24212b); c[shirt] = 245
     neck = (y > 1.262) | (y > 1.235) & (x < .062); c[neck] = C(0x8a5533); shirt &= ~neck
-    c[(y > 1.438 - .12 * (z + .02) * 0) & (y > 1.45 - .12 * (z + .02) - .004) | (z > .088) & (y > 1.36)] = C(0x8f1f22)
+    c[(y > 1.438 - .12 * (z + .02) * 0) & (y > 1.45 - .12 * (z + .02) - .004) | (z > .088) & (y > 1.36)] = C(scarf)
     c[(np.abs(y - 1.418) < .012) & (z < -.075) & (np.abs(x - .032) < .015)] = C(0x1c1210); c[(np.abs(y - 1.437) < .006) & (z < -.075) & (np.abs(x - .034) < .022)] = C(0x1c1210)
     c[(np.abs(y - 1.362) < .006) & (z < -.09) & (x < .024)] = C(0x5e2f24)
     along = np.where(arm, y + (x - .2) * .35, y)
@@ -176,11 +176,13 @@ if __name__ == '__main__':
         wi = np.round(w * 255).astype(int); wi[:, 0] += 255 - wi.sum(-1); put(k + '.si', idx); put(k + '.sw', wi.astype(np.uint8)); put(k + '.uv', uv.astype(np.float32))
         for i, c in enumerate(cols): put(f'{k}.c{i}', np.round(c).astype(np.uint8))
         head[k + '.bones'] = [[b[0], b[1], list(b[2])] for b in bones]; print(k, len(v), '頂点', len(t), '面')
-    v, t, n, ao = mesh(bull, (-.45, -.02, -1.86), (.45, 1.88, 1.14), .0125, 9000)
-    idx, w = skin(v, BB, .03)
-    uv = np.stack([v[:, 2] * 1.6, (v[:, 1] + np.abs(v[:, 0]) * .6) * 1.6], -1)
-    pack('bull', v, t, n, idx, w, [paint_bull(v, n, ao, rng, 0x84462a, 0xdfc6a4, 0x4e2818, 0xe9dcc6), paint_bull(v, n, ao, rng, 0xd2ab78, 0xf3e6cf, 0x9c7346, 0xefe4d2)], uv, BB)
-    v, t, n, ao = mesh(rider, (-.52, -.02, -.2), (.52, 1.6, .28), .0085, 6500)
-    idx, w = skin(v, RB, .016); c, uv = paint_rider(v, n, ao); pack('rider', v, t, n, idx, w, [c], uv, RB)
+    for name, tris in (('bull', 9000), ('bullL', 4200)):   # L は相手の組に使う軽い形
+        v, t, n, ao = mesh(bull, (-.45, -.02, -1.86), (.45, 1.88, 1.14), .0125, tris)
+        idx, w = skin(v, BB, .03); uv = np.stack([v[:, 2] * 1.6, (v[:, 1] + np.abs(v[:, 0]) * .6) * 1.6], -1)
+        cols = [(0x84462a, 0xdfc6a4, 0x4e2818, 0xe9dcc6), (0xd2ab78, 0xf3e6cf, 0x9c7346, 0xefe4d2)] if name == 'bull' else [(0x3f2c25, 0x8f7560, 0x1f1512, 0xb7a48f), (0xa8693c, 0xe6cfae, 0x6b3b20, 0xe9dcc6)]
+        pack(name, v, t, n, idx, w, [paint_bull(v, n, ao, rng, *c) for c in cols], uv, BB)
+    for name, tris in (('rider', 6500), ('riderL', 3400)):
+        v, t, n, ao = mesh(rider, (-.52, -.02, -.2), (.52, 1.6, .28), .0085, tris)
+        idx, w = skin(v, RB, .016); c, uv = paint_rider(v, n, ao, 0x1f6b62 if name == 'riderL' else 0x8f1f22); pack(name, v, t, n, idx, w, [c], uv, RB)
     j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     open('assets/team.bin', 'wb').write(struct.pack('<I', len(j)) + j + blob); print(len(blob) // 1024, 'KB')

@@ -1,6 +1,7 @@
 // 手触りの数値はすべてここにまとめる。変えたら `node tools/bots.mjs` で所要時間を確かめる。
 export const TUNING = {
-  course: { length: 130, halfWidth: 4.8, teamHalfWidth: 1.5, view: 1.65 }, // view: 見た目の距離の倍率（速さを強く感じさせる）,
+  // halfWidth は1組分のレーンの半分。2組が laneX だけ左右に離れて並ぶ。view は見た目の距離の倍率（速さを強く感じさせる）
+  course: { length: 130, halfWidth: 3.1, teamHalfWidth: 1.3, laneX: 2.95, trackHalf: 6.2, view: 1.65 },
   introSec: 3,
 
   // pace は牛ごとの勢い（1 = ふつうの全力）
@@ -32,12 +33,23 @@ export const TUNING = {
   // 勢いの差が dead を超えると、遅い牛のほうへ曲がる
   turn: { dead: 0.16, gain: 0.48, straighten: 0.7, straightenSync: 1.8, max: 0.42 },
 
-  // 勝ち抜き：r は 0 から。制限時間が縮み、牛は気まぐれになり、曲がりやすくなる
+  // 勝ち抜き：r は 0 から。先にゴールしたほうが勝ち。進むほど牛は気まぐれに、曲がりやすくなる
   round: {
-    limit: (r) => Math.max(14.5, 18 - r * 0.6),
-    whim: (r) => 1.05 + Math.min(8, r) * 0.16,
-    turn: (r) => 1.5 + Math.min(8, r) * 0.2,
-    edgeWarn: 0.55,     // 端までの割合がこれを超えたら知らせる
-    hurry: 5,           // 残り何秒から急がせるか
+    whim: (r) => 1.0 + Math.min(8, r) * 0.14,
+    turn: (r) => 0.85 + Math.min(8, r) * 0.1,
+    edgeWarn: 0.5,      // 端までの割合がこれを超えたら知らせる
+    lastDash: 100,      // ここから太鼓が急がせる（m）
+  },
+
+  // 相手の組。goal 秒ごろにゴールするように走る
+  rival: {
+    goal: (r) => Math.max(13.8, 16.9 - r * 0.4),
+    luck: 0.35,         // ゴール時刻のばらつき（±秒）
+    style: 7,           // 先行型・追い込み型の差（最大 m）
+    near: 0.62,         // こちらに寄せて走る強さ（接戦になりやすくする。ゴールが近づくと消える）
+    nearMax: 12,        // その最大（m）
+    wave: 3, waves: 2.3, // 走りの波。抜きつ抜かれつを生む（m、1走あたりの回数）
+    grip: 0.55, min: 0.7, max: 1.45, // 予定の位置へ寄せる強さと、速さの倍率の幅
+    lag: 0.2, band: 0.09,
   },
 };

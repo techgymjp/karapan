@@ -50,11 +50,11 @@ export function makeDust(max) {
       i = (i + 1) % max; ap.needsUpdate = av.needsUpdate = ai.needsUpdate = true;
     },
     // side: -1 左へ / +1 右へ飛ぶ扇形
-    fan(x, z, side, power, n) {
+    fan(x, z, side, power, n, drift = this.drift) {
       const r = Math.random;
       for (let k = 0; k < n; k++) {
         const clod = k % 3 === 0, s = 0.5 + r() * 0.8;
-        this.add(x + side * r() * 0.2, 0.08, z + (r() - 0.5) * 0.7, side * power * s * (clod ? 1.1 : 1.5), power * (clod ? 0.9 + r() * 0.8 : 0.25 + r() * 0.5), this.drift + (r() - 0.6) * power, clod ? 0.75 : 0.7 + r() * 0.55, clod ? 0.03 + r() * 0.05 : 0.6 + 0.42 * power * (0.4 + r()), clod ? 1 : 0);
+        this.add(x + side * r() * 0.2, 0.08, z + (r() - 0.5) * 0.7, side * power * s * (clod ? 1.1 : 1.5), power * (clod ? 0.9 + r() * 0.8 : 0.25 + r() * 0.5), drift + (r() - 0.6) * power, clod ? 0.75 : 0.7 + r() * 0.55, clod ? 0.03 + r() * 0.05 : 0.6 + 0.42 * power * (0.4 + r()), clod ? 1 : 0);
       }
     },
   };

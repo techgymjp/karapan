@@ -9,11 +9,11 @@ const pick = (a) => a[Math.floor(R() * a.length)];
 export const HAZE = 0xddd3bf;
 
 export function buildWorld(scene, tex, lite) {
-  const L = TUNING.course.length * TUNING.course.view, W = TUNING.course.halfWidth;
+  const L = TUNING.course.length * TUNING.course.view, W = TUNING.course.trackHalf, LX = TUNING.course.laneX;
   scene.fog = new THREE.Fog(HAZE, 45, 330);
   scene.add(new THREE.HemisphereLight(0xc4d8ec, 0x8a6a42, 1.5));
   const sun = new THREE.DirectionalLight(0xffe6bf, 2.9); sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(lite ? 512 : 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -3.6; sc.right = sc.top = 3.6; sc.near = 1; sc.far = 24; sun.shadow.bias = -0.002; sun.shadow.radius = 2;
+  sun.shadow.mapSize.setScalar(lite ? 512 : 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -4; sc.right = sc.top = 4; sc.near = 1; sc.far = 24; sun.shadow.bias = -0.002; sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
   // 空
@@ -31,7 +31,7 @@ export function buildWorld(scene, tex, lite) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D grassMap;').replace('#include <map_fragment>', `
       vec3 dirt=texture2D(map,vW*.135).rgb; vec3 big=texture2D(map,vW.yx*.017).rgb; vec3 gr=texture2D(grassMap,vW*.33).rgb;
       float edge=abs(vW.x)-${(W + 0.15).toFixed(2)}+(big.g-.3)*4.+(dirt.g-.3)*1.6;
-      float ax=abs(vW.x); float rut=smoothstep(.34,.0,abs(ax-.95))*.16+smoothstep(.16,.0,abs(ax-.3))*.14;
+      float ax=abs(abs(vW.x)-${LX.toFixed(2)}); float rut=smoothstep(.34,.0,abs(ax-.95))*.16+smoothstep(.16,.0,abs(ax-.3))*.14;
       dirt*=(.62+big.g*1.25)*(1.-rut); gr*=.72+big.g*1.1;
       diffuseColor.rgb*=mix(dirt*1.05,gr*1.15,smoothstep(-.35,.55,edge));`);
   };
@@ -108,6 +108,8 @@ export function buildWorld(scene, tex, lite) {
     }
   }
   P.push([box(W * 2, 0.008, 0.22), 0xe4dccb, { p: [0, 0.012, -1.95] }]);
+  // 2つのレーンの境：石灰の線と、低い旗
+  P.push([box(0.12, 0.008, L + 14), 0xe4dccb, { p: [0, 0.012, -L / 2 - 1] }]);
   const gz = -L - 1.95;
   P.push([box(W * 2, 0.008, 0.45), 0xe9e2d2, { p: [0, 0.012, gz] }]);
   for (const s of [-1, 1]) P.push([new THREE.CylinderGeometry(0.1, 0.13, 5.2, 10), bam, { p: [s * (W + 0.25), 2.6, gz] }]);
@@ -115,8 +117,10 @@ export function buildWorld(scene, tex, lite) {
   for (let i = 0; i < 22; i++) { const g = new THREE.BufferGeometry(), x = -W + 0.2 + i * (W * 2 - 0.4) / 21; g.setAttribute('position', new THREE.Float32BufferAttribute([x - 0.17, 4.05, gz, x + 0.17, 4.05, gz, x, 3.6, gz + 0.06], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); P.push([g, [0xc8902c, 0xe9e2d2, 0x2c6d63][i % 3]]); }
   const stat = new THREE.Mesh(bake(P), mat); stat.matrixAutoUpdate = false; stat.frustumCulled = false; scene.add(stat);
 
+  const sg = document.createElement('canvas'); sg.width = sg.height = 64; { const g = sg.getContext('2d'), q = g.createRadialGradient(32, 32, 3, 32, 32, 31); q.addColorStop(0, 'rgba(30,18,10,.62)'); q.addColorStop(1, 'rgba(30,18,10,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+  const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sg), transparent: true, depthWrite: false }), blob = (w, l) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), blobMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; return m; };
   return {
-    sun, uni,
+    sun, uni, blob,
     update(cam, t, x, z, cheer) {
       sky.position.set(cam.position.x, -2, cam.position.z); wood.position.x = cam.position.x; wood.position.z = cam.position.z; ground.position.z = z - 150;
       sun.position.set(x - 5.5, 8.5, z + 3.6); sun.target.position.set(x, 0, z + 0.3); uni.time.value = t; uni.cheer.value += (cheer - uni.cheer.value) * 0.05;

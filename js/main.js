@@ -1,7 +1,9 @@
 import * as THREE from '../lib/three.module.min.js';
 import { TUNING } from './tuning.js';
 import { Race, STEP } from './sim.js';
-import { BullModel, makeRig, readTeam } from './models.js';
+import { Rival } from './rival.js';
+import { readTeam } from './models.js';
+import { Team } from './team.js';
 import { buildWorld, HAZE } from './world.js';
 import { makeDust, makeStreaks } from './dust.js';
 import { audio } from './audio.js';
@@ -44,41 +46,40 @@ renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: '
 renderer.setPixelRatio(ratio);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; scene.background = new THREE.Color(HAZE);
 const VIEW = TUNING.course.view, DUST = TOUCH ? 0.6 : 1, dust = makeDust(TOUCH ? 240 : 420), streaks = makeStreaks(TOUCH ? 46 : 80);
-const team = new THREE.Group(), bulls = []; let world = null, rig = null;
+let world = null, me = null, foe = null;
 async function build3D() {
   const T = new THREE.TextureLoader(), img = (n) => T.loadAsync('assets/' + n).then((t) => { t.colorSpace = THREE.SRGBColorSpace; return t; });
   const [buf, dirt, grass, sky, atlas] = await Promise.all([fetch('assets/team.bin').then((r) => { if (!r.ok) throw new Error('team.bin ' + r.status); return r.arrayBuffer(); }), img('dirt.webp'), img('grass.webp'), img('sky.webp'), img('atlas.webp')]);
   readTeam(buf); world = buildWorld(scene, { dirt, grass, sky, atlas }, TOUCH);
-  bulls.push(new BullModel(0), new BullModel(1)); bulls.forEach((b, i) => { b.root.position.x = i ? 0.95 : -0.95; team.add(b.root); });
-  rig = makeRig(); team.add(rig.root); scene.add(team, dust.pts, streaks.o);
+  me = new Team(false, world); foe = new Team(true, world); scene.add(me.root, foe.root, dust.pts, streaks.o);
 }
 function pointScale() { const px = H * ratio; dust.u.k.value = px / (2 * Math.tan(camera.fov * Math.PI / 360)); dust.u.cap.value = px * 0.2; }
 
 // ---- 進行 ----
-let race = null, kinds = ['calm', 'hasty'], mode = 'title', clock = 0, modeT = 0, acc = 0, introStep = 0;
-let fov = 56, kick = 0, shake = 0, resultShown = false, nextGesture = 0, round = 0, syncSum = 0, lastTick = 99, won = 0;
-const lead = [0, 0], amp = [0, 0], camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), tp = new THREE.Vector3(), ta = new THREE.Vector3();
+let race = null, rival = null, side = -1, ahead = 0, kinds = ['calm', 'hasty'], mode = 'title', clock = 0, modeT = 0, acc = 0, introStep = 0;
+let fov = 56, kick = 0, shake = 0, resultShown = false, nextGesture = 0, round = 0, syncSum = 0, dash = 0, won = 0;
+const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), tp = new THREE.Vector3(), ta = new THREE.Vector3();
 const seenZ = () => -race.dist * VIEW; // 見た目の位置
 
 const show = (s) => { app.dataset.screen = s; };
 let best = 0; try { best = +localStorage.getItem('karapan.best') || 0; } catch (e) { /* 保存できない環境 */ }
 function setup() {
   const flip = Math.random() < 0.5; kinds = flip ? ['hasty', 'calm'] : ['calm', 'hasty'];
-  const coat = Math.random() < 0.5 ? 0 : 1; bulls[0].setCoat(coat); bulls[1].setCoat(1 - coat); // 色は性格と関係ない
-  race = new Race(kinds, round); acc = 0; kick = shake = 0; lead[0] = lead[1] = amp[0] = amp[1] = 0; resultShown = false; nextGesture = 0; lastTick = 99;
+  side = Math.random() < 0.5 ? -1 : 1; me.reset(side * TUNING.course.laneX); foe.reset(-side * TUNING.course.laneX);
+  race = new Race(kinds, round); rival = new Rival(round); acc = 0; kick = shake = 0; resultShown = false; nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
 }
 function begin(r) {
   round = r; if (r === 0) syncSum = 0;
-  setup(); mode = 'intro'; modeT = 0; introStep = 0; show('race'); snapCam(); hudText = ''; $('hRound').textContent = tr('round', { n: r + 1 }); hud();
+  setup(); mode = 'intro'; modeT = 0; introStep = 0; show('race'); snapCam(); hudText = '-'; hud(); $('hRound').textContent = tr('round', { n: r + 1 });
 }
 function toTitle() { round = 0; setup(); mode = 'title'; modeT = 0; show('title'); snapCam(); hud(); }
 
-// 残り時間と進み。足並みのずれは数字にしない
+// 相手との差と、2組の進み。自分の2頭のずれは数字にしない
 let hudText = ''; const warn = $('warn').children, warnOn = [0, 0];
 function hud() {
-  const left = Math.ceil(race.left), t = String(left);
-  if (t !== hudText) { hudText = t; $('hTime').textContent = t; $('hTime').classList.toggle('hurry', mode === 'run' && left <= TUNING.round.hurry); }
-  $('hGoal').style.transform = `scaleX(${clamp(race.dist / TUNING.course.length, 0, 1)})`; $('hPace').style.transform = `translateX(${clamp(race.time / race.limit, 0, 1) * 100}%)`;
+  const d = race.dist - rival.race.dist, m = Math.round(Math.abs(d)), t = mode === 'run' ? (m === 0 ? '±0' : (d > 0 ? '+' : '−') + m) + ' m' : '';
+  if (t !== hudText) { hudText = t; $('hTime').textContent = t; $('hTime').className = m === 0 ? '' : d > 0 ? 'up' : 'down'; }
+  const at = (r) => `translateX(${clamp(r.dist / TUNING.course.length, 0, 1) * 100}%)`; $('hGoal').style.transform = at(race); $('hPace').style.transform = at(rival.race);
   const w = mode === 'run' ? clamp((race.danger - TUNING.round.edgeWarn) / (1 - TUNING.round.edgeWarn), 0, 1) : 0;
   for (const i of [0, 1]) { const v = (race.x > 0 ? 1 : 0) === i ? Math.round(w * 10) / 10 : 0; if (v !== warnOn[i]) { warnOn[i] = v; warn[i].style.opacity = v; } }
 }
@@ -103,7 +104,7 @@ function intro(dt) {
   if (modeT >= nextGesture) {
     nextGesture = modeT + 0.84;
     kinds.forEach((kd, i) => {
-      const pan = i ? 0.8 : -0.8, x = i ? 0.95 : -0.95;
+      const pan = i ? 0.8 : -0.8, x = me.lane + (i ? 0.95 : -0.95);
       if (kd === 'hasty') {
         audio.play('snort', { gain: 0.75, pan, rate: 1.05 + Math.random() * 0.2 });
         dust.fan(x, race ? -race.dist - 0.4 : 0, i ? 1 : -1, 0.7, 5);
@@ -119,7 +120,7 @@ function intro(dt) {
 }
 
 function onEvent(e, delay) {
-  const z = seenZ(), x = race.x, fast = race.paceGap > 0 ? 0 : 1, gap = Math.abs(race.paceGap);
+  const z = seenZ(), x = me.lane + race.x, fast = race.paceGap > 0 ? 0 : 1, gap = Math.abs(race.paceGap);
   if (e.type === 'hoof') {
     const b = race.bulls[e.side], sx = e.side ? 1 : -1, pace = b.pace;
     audio.hoof(e.side, e.beat, pace, race.synced, delay);
@@ -158,59 +159,65 @@ function step(dt) {
   if (mode === 'intro') intro(dt);
   if (mode === 'run') {
     acc += dt;
-    for (let k = 0; acc >= STEP && mode === 'run'; k++) { acc -= STEP; race.step(); const n = race.events.length; for (let i = 0; i < n; i++) onEvent(race.events[i], k * STEP); }
-    const left = Math.ceil(race.left); // 残りわずか：打楽器で急がせる
-    if (mode === 'run' && left < lastTick) { lastTick = left; if (left <= TUNING.round.hurry && left > 0) audio.play('tick', { gain: 0.8, rate: 1.5 - left * 0.08 }); }
-  } else if (mode === 'goal' || mode === 'lose') {
+    for (let k = 0; acc >= STEP && mode === 'run'; k++) { acc -= STEP; race.step(); const n = race.events.length; for (let i = 0; i < n; i++) onEvent(race.events[i], k * STEP); if (mode === 'run') { stepFoe(); if (rival.race.done) { race.lose('late'); onEvent({ type: 'lose', why: 'late' }, 0); } else pass(); } }
+    if (mode === 'run' && race.dist > dash) { dash += race.speed * 0.28; audio.play('tick', { gain: 0.7, rate: 0.9 + (race.dist - 100) * 0.018 }); } // 最後の30m：太鼓が急がせる
+  }
+  if (mode === 'goal' || mode === 'lose') {
     const out = mode === 'lose' && race.lost === 'edge';
     race.speed *= Math.exp(-dt * (out ? 2.6 : 1.15)); race.dist += race.speed * dt; race.heading *= Math.exp(-dt * 3);
-    race.x = out ? Math.sign(race.x) * Math.min(TUNING.course.halfWidth - 0.95, Math.abs(race.x) + race.speed * 0.09 * dt) : race.x * Math.exp(-dt * 0.8);
+    race.x = out ? Math.sign(race.x) * Math.min(TUNING.course.halfWidth - 0.9, Math.abs(race.x) + race.speed * 0.09 * dt) : race.x * Math.exp(-dt * 0.8);
     for (const b of race.bulls) { b.pace = lerp(b.pace, 0.1, dt * 1.2); b.phase = (b.phase + dt * race.speed * 0.3) % 1; }
-    if (modeT > (mode === 'goal' ? 1.1 : 0.9) && !resultShown) { resultShown = true; result(); }
+    foeAcc += dt; while (foeAcc >= STEP) { foeAcc -= STEP; if (!rival.race.done) stepFoe(); }
+    if (rival.race.done) { const r = rival.race; r.speed *= Math.exp(-dt * 1.0); r.dist += r.speed * r.factor * dt; r.heading *= Math.exp(-dt * 3); for (const b of r.bulls) { b.pace = lerp(b.pace, 0.1, dt * 1.2); b.phase = (b.phase + dt * r.speed * 0.3) % 1; } }
+    if (modeT > (mode === 'goal' ? 1.3 : 1.2) && !resultShown) { resultShown = true; result(); }
   }
   if (mode === 'run' || mode === 'intro') hud(); else if (warnOn[0] || warnOn[1]) hud();
   kick *= Math.exp(-dt * 1.9); shake *= Math.exp(-dt * 9);
   audio.wind(mode === 'run' || mode === 'goal' ? race.speed : 0, race.synced);
-  cheer = mode === 'goal' ? 1.2 : mode === 'lose' ? 0.05 : mode === 'run' ? (race.synced ? 0.7 + 0.12 * Math.min(4, race.tier) : 0.35) + clamp(race.danger - 0.5, 0, 0.5) : 0.2;
+  cheer = mode === 'goal' ? 1.2 : mode === 'lose' ? 0.05 : mode === 'run' ? (race.synced ? 0.7 + 0.12 * Math.min(4, race.tier) : 0.35) + roar + clamp(1 - Math.abs(race.dist - rival.race.dist) / 6, 0, 1) * 0.3 * (race.dist / 130) : 0.2;
+  roar *= Math.exp(-dt * 1.3);
   audio.crowd(mode === 'title' ? 0 : cheer * 0.42);
 }
-let cheer = 0.2;
+let cheer = 0.2, foeAcc = 0;
+
+// 相手の1歩分。足音は小さく遠く、砂ぼこりは足並みどおりに
+function stepFoe() {
+  rival.step(race.dist); const r = rival.race, x = foe.lane + r.x, z = -r.dist * VIEW, d = Math.abs(race.dist - r.dist);
+  for (const e of r.events) {
+    if (e.type === 'hoof') {
+      if (e.beat === 0) audio.play('hoof1', { gain: 0.32 / (1 + d * 0.15), pan: -side * 0.95, rate: 0.72 });
+      const sx = e.side ? 1 : -1, fast = r.paceGap > 0 ? 0 : 1; if (z < seenZ() + 3 && (r.synced || e.side === fast) && e.beat !== 1) dust.fan(x + sx * 0.95, z + 0.5, sx, r.synced ? 1.7 : 1, Math.ceil(5 * DUST), -r.speed * VIEW * 0.72);
+    } else if (e.type === 'sync' && d < 12) audio.play('call1', { gain: 0.16, pan: -side * 0.8, rate: 0.85 });
+  }
+}
+// 抜いた、抜かれた
+function pass() {
+  const d = race.dist - rival.race.dist; if (Math.abs(d) < 0.8 || Math.sign(d) === ahead) return;
+  const first = ahead === 0; ahead = Math.sign(d); if (first) return;
+  $('hTime').animate?.([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+  if (ahead > 0) { audio.note(4, 0.5); audio.note(6, 0.45, 0.08); audio.note(8, 0.45, 0.16); kick = Math.max(kick, 0.7); roar = 1; } else { audio.note(2, 0.4); audio.note(0, 0.4, 0.12); roar = 0.6; }
+}
+let roar = 0;
 
 // ---- 絵の更新 ----
 function pose(dt) {
-  const moving = mode === 'run' || mode === 'goal' || mode === 'lose', gap = moving ? clamp(race.paceGap, -0.6, 0.6) : 0;
-  bulls.forEach((b, i) => {
-    const q = race.bulls[i], s = i ? -1 : 1;
-    lead[i] = lerp(lead[i], s * gap * 1.25, Math.min(1, dt * 7)); b.root.position.z = -lead[i];
-    if (!moving) { b.idle(kinds[i], clock, i); return; }
-    const a = mode !== 'run' ? Math.min(1, race.speed / 6) : clamp(0.55 + 0.5 * q.pace, 0.5, 1.15);
-    amp[i] = lerp(amp[i], a, Math.min(1, dt * 9)); b.run(q.phase, amp[i], clamp(s * gap, -0.3, 0.5), clock);
-  });
-  team.position.set(race.x, 0, seenZ()); team.rotation.y = lerp(team.rotation.y, -race.heading * 1.15, Math.min(1, dt * 10));
-  rig.yoke.rotation.y = Math.atan2(lead[1] - lead[0], 1.9);
-  const v = moving ? race.speed : 0, rough = v * 0.002;
-  rig.sled.position.y = rough * Math.abs(Math.sin(clock * 31)); rig.sled.rotation.z = rough * 0.5 * Math.sin(clock * 23);
-  const k6 = Math.min(1, dt * 6), k14 = Math.min(1, dt * 14), B = rig.b, bob = rough * 1.6 * Math.sin(clock * 27);
-  rig.rider.position.y = 0.115 + rough + bob; rig.rider.rotation.z = lerp(rig.rider.rotation.z, race.heading * 0.9, k6);
-  rig.rider.rotation.x = lerp(rig.rider.rotation.x, moving && race.synced ? -0.2 : 0, k6);
-  const slump = mode === 'lose' ? 1 : 0; B.chest.rotation.x = lerp(B.chest.rotation.x, slump ? -0.35 : 0.06 + 0.03 * Math.sin(clock * 9) * (v > 1), k6);
-  B.head.rotation.x = lerp(B.head.rotation.x, slump ? -0.5 : -0.05, k6);
-  B.head.rotation.y = lerp(B.head.rotation.y, mode === 'run' ? clamp(gap * 1.6, -0.5, 0.5) : 0, k6);
-  ['L', 'R'].forEach((n, i) => {
-    const s = i ? 1 : -1, on = input.now[i] && (mode === 'run' || mode === 'intro'), joy = mode === 'goal', U = B[n + 0].rotation, F = B[n + 1].rotation;
-    const [ux, uz, fx, fz] = joy ? [2.6 + 0.15 * Math.sin(clock * 12), s * 0.1, 0.35, 0] : on ? [1.35 + 0.12 * Math.sin(clock * 13), s * 0.02, 0.35 + 0.35 * Math.sin(clock * 13), 0] : slump ? [0.1, 0, 0.1, 0] : [0.62, -s * 0.3, 0.72, -s * 0.12];
-    U.x = lerp(U.x, ux, k14); U.z = lerp(U.z, uz, k14); F.x = lerp(F.x, fx, k14); F.z = lerp(F.z, fz, k14);
-  });
+  const go = mode === 'title' || mode === 'intro' ? 'idle' : null, R = rival.race;
+  me.pose(race, go || (mode === 'run' ? 'run' : mode === 'goal' ? 'win' : 'lose'), mode === 'run' || mode === 'intro' ? input.now : NONE, clock, dt);
+  foe.pose(R, go || (!R.done ? 'run' : race.lost === 'late' ? 'win' : 'lose'), !go && !R.done ? [R.bulls[0].held, R.bulls[1].held] : NONE, clock, dt);
 }
+const NONE = [false, false];
 function aim() {
-  const z = seenZ(), x = race.x, ease = (k) => k * k * (3 - 2 * k);
-  if (mode === 'title') { const a = 0.6 + 0.14 * Math.sin(clock * 0.22); tp.set(Math.sin(a) * 5.2, 1.2, -0.7 - Math.cos(a) * 5.2); ta.set(0, 1.35, 0); }
-  else if (mode === 'intro') { const e = ease(clamp((modeT - 1.9) / 1.1, 0, 1)); tp.set(lerp(2.7, 0.22, e), lerp(2.1, 2.05, e), lerp(3.1, 4.3, e)); ta.set(0.04, lerp(1.0, 1.0, e), lerp(-0.8, -3.2, e)); }
-  else if (mode === 'goal') { const e = ease(Math.min(1, modeT / 1.6)), a = Math.PI - 0.1 - e * 2.0, r = lerp(4.5, 6.0, e); tp.set(x + Math.sin(a) * r, lerp(2.2, 1.3, e), z - Math.cos(a) * r); ta.set(x, lerp(1, 1.75, e), z - lerp(3.2, -0.2, e)); }
-  else { const e = mode === 'lose' ? ease(Math.min(1, modeT / 1.4)) : 0; tp.set(x * 0.9 + 0.22 - e * Math.sign(x) * 2.2, 2.05 - 0.2 * boost + e * 0.2, z + 4.3 - 0.75 * boost + kick * 0.7 - e * 0.4); ta.set(x * 0.94 + 0.04 + race.heading * 1.8 * (1 - e), 1.0, z - 3.2 + e * 2.2); }
+  const z = seenZ(), x = me.lane + race.x, ease = (k) => k * k * (3 - 2 * k), S = -side; // S: 相手のいる側
+  if (mode === 'title') { const a = 0.6 + 0.14 * Math.sin(clock * 0.22); tp.set(x + Math.sin(a) * 5.2, 1.2, -0.7 - Math.cos(a) * 5.2); ta.set(x, 1.35, 0); }
+  else if (mode === 'intro') { const e = ease(clamp((modeT - 1.9) / 1.1, 0, 1)); tp.set(x + lerp(-S * 2.6, S * 0.35, e), lerp(2.2, 2.15, e), lerp(3.6, 4.6, e)); ta.set(x + S * lerp(0.5, 0.75, e), 1.0, lerp(-0.8, -3.2, e)); }
+  else if (mode === 'goal') { const e = ease(Math.min(1, modeT / 1.6)), a = Math.PI - S * (0.1 + e * 2.0), r = lerp(4.6, 6.0, e); tp.set(x + Math.sin(a) * r, lerp(2.15, 1.3, e), z - Math.cos(a) * r); ta.set(x, lerp(1, 1.75, e), z - lerp(3.2, -0.2, e)); }
+  else {
+    const e = mode === 'lose' ? ease(Math.min(1, modeT / 1.4)) : 0, out = race.lost === 'edge' ? Math.sign(race.x) : 0;
+    tp.set(x - race.x * 0.1 + S * 0.35 - e * out * 2.2, 2.15 - 0.2 * boost + e * 0.2, z + 4.6 - 0.7 * boost + kick * 0.7 - e * 0.4); ta.set(x - race.x * 0.06 + S * 0.75 * (1 - e) + race.heading * 1.8 * (1 - e), 1.0, z - 3.2 + e * 2.2);
+  }
 }
 let boost = 0; // 0..1 そろって伸びている度合い
-function snapCam() { aim(); camPos.copy(tp); camAt.copy(ta); team.rotation.y = 0; }
+function snapCam() { aim(); camPos.copy(tp); camAt.copy(ta); }
 function moveCam(dt) {
   boost = lerp(boost, mode === 'run' && race.synced ? 0.55 + 0.45 * Math.min(1, race.tier / 4) : 0, Math.min(1, dt * 4));
   aim(); const k = mode === 'run' ? 1 - Math.exp(-dt * 9) : 1;
@@ -218,10 +225,10 @@ function moveCam(dt) {
   const v = mode === 'run' ? race.speed : 0, j = v * 0.0011 * (1 + boost); // 速いほど細かく揺れる
   camera.position.y += Math.sin(clock * 47) * j + Math.sin(clock * 60) * 0.02 * shake; camera.position.x += Math.sin(clock * 39) * j;
   camera.lookAt(camAt); camera.rotateZ(mode === 'run' ? -race.heading * 0.22 : 0);
-  const f = mode === 'run' ? 60 + clamp(race.speed - 4, 0, 9) * 1.8 + boost * 8 + kick * 9 : mode === 'title' ? 50 : 56;
+  const f = mode === 'run' ? 62 + clamp(race.speed - 4, 0, 9) * 1.8 + boost * 8 + kick * 9 : mode === 'title' ? 50 : 56;
   fov = lerp(fov, f, Math.min(1, dt * 7));
   camera.fov = W / H < 1.6 ? Math.min(100, fov * 1.1) : fov; camera.updateProjectionMatrix(); pointScale();
-  streaks.update(race.x, camera.position.z, v * VIEW, clamp((v - 5) / 7, 0, 1) * 0.16 + boost * 0.3);
+  streaks.update(me.lane + race.x, camera.position.z, v * VIEW, clamp((v - 5) / 7, 0, 1) * 0.16 + boost * 0.3);
 }
 
 // ---- 重い端末では、細かさを自動で下げる。効き目がなければ戻す ----
@@ -240,7 +247,7 @@ let last = 0, running = false;
 function frame(now) {
   if (!running) return; requestAnimationFrame(frame);
   const ms = now - last; last = now; const dt = clamp(ms / 1000, 0, 0.1);
-  step(dt); pose(dt); moveCam(dt); world.update(camera, clock, race.x, seenZ(), cheer); adapt(ms); renderer.render(scene, camera);
+  step(dt); pose(dt); moveCam(dt); world.update(camera, clock, me.lane + race.x, seenZ(), cheer); adapt(ms); renderer.render(scene, camera);
 }
 function run(on) { if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!on) running = false; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { run(false); audio.suspend(); } else { audio.resume(); run(true); } });
@@ -267,7 +274,7 @@ let toastT = 0; function toast(s) { const e = $('toast'); e.textContent = s; e.c
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && app.dataset.screen === 'result' && document.activeElement?.tagName !== 'BUTTON') $('again').click(); });
 
 addEventListener('resize', resize);
-if (new URLSearchParams(location.search).has('debug')) window.__game = { get race() { return race; }, get mode() { return mode; }, get ratio() { return ratio; }, renderer, stop: () => run(false), sim: (dt) => { step(dt); pose(dt); moveCam(dt); }, draw: () => { world.update(camera, clock, race.x, seenZ(), cheer); renderer.render(scene, camera); } };
+if (new URLSearchParams(location.search).has('debug')) window.__game = { get race() { return race; }, get rival() { return rival; }, get mode() { return mode; }, get ratio() { return ratio; }, renderer, stop: () => run(false), sim: (dt) => { step(dt); pose(dt); moveCam(dt); }, draw: () => { world.update(camera, clock, me.lane + race.x, seenZ(), cheer); renderer.render(scene, camera); } };
 
 // ---- 起動：音と絵の用意がすべて終わってから「はじめる」を押せるようにする ----
 applyLang(firstLang()); resize();
