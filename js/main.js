@@ -132,6 +132,7 @@ function intro(dt) {
     });
   }
   if (modeT >= T) {
+    first = !!day && (!vs || day === today()) && !daily.get(); keepDaily(null); // 走り出した時点で「今日の挑戦」を使う（途中で抜けてもやり直せない）
     mode = 'run'; modeT = 0; audio.play('boom', { gain: 1 }); audio.play('drum', { gain: 0.9 });
     input.now.forEach((on, s) => { if (on) race.hold(s, true); });
   }
@@ -168,7 +169,8 @@ function onEvent(e, delay) {
   }
 }
 // 挑戦状でも、その日の分なら最初の1回を「今日の2頭」の記録にする（練習してから挑むのを防ぐ）
-function keepDaily(time) { if (vs && (day !== today() || daily.get())) return; daily.set(day, time); dailyLabel(); }
+let first = false; // このレースが今日の1回目か
+function keepDaily(time) { if (!first) return; daily.set(day, time); dailyLabel(); }
 function saveBest() {
   if (duo) { if (won > duoBest && !FIRST) { duoBest = won; try { localStorage.setItem('karapan.duo', duoBest); } catch (e) { /* 保存できない環境 */ } } return; }
   if (won > best && !FIRST && !day) { best = won; try { localStorage.setItem('karapan.best', best); } catch (e) { /* 保存できない環境 */ } } }
