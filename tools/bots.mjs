@@ -1,6 +1,6 @@
 // 自動操作で走らせて、勝率と競り合いの目安を見る： node tools/bots.mjs
 import { Race, STEP, pickKinds } from '../js/sim.js';
-import { Rival } from '../js/rival.js';
+import { Rival, easeForTwo } from '../js/rival.js';
 import { TUNING } from '../js/tuning.js';
 const N = 200;
 // 反応の遅れを入れた人間らしい操作。gap が見えて（聞こえて）から lag 秒後に指が動く
@@ -13,6 +13,14 @@ const human = (lag, th, miss = 0.44) => () => {
     return [w < th, w > -th];
   };
 };
+// 2人が1頭ずつ受け持つ。反応の遅れも見立て違いも別々
+const pair = (lag, th, miss = 0.44) => () => {
+  const hist = [], n = [0, 0], lags = [lag * (0.8 + Math.random() * 0.4), lag * (0.8 + Math.random() * 0.4)]; let k = 0;
+  return (r) => {
+    hist.push([r.paceGap, r.x]); if (k++ % 40 === 0) for (const i of [0, 1]) n[i] = (Math.random() - 0.5) * miss;
+    return [0, 1].map((i) => { const [g, x] = hist[Math.max(0, hist.length - 1 - Math.round(lags[i] / STEP))], w = g + n[i] + (Math.abs(x) > 0.8 ? 0.1 * Math.sign(x) : 0); return (i ? -w : w) < th; });
+  };
+};
 const bots = {
   '何もしない': () => () => [false, false],
   '両方押しっぱなし': () => () => [true, true],
@@ -23,8 +31,9 @@ const bots = {
   '攻める名人 (0.12秒遅れ)': human(0.12, 0.11, 0.1),
   '上手 (0.18秒遅れ)': human(0.18, 0.03),
 };
+for (const [k, v] of Object.entries({ '初めての2人': pair(0.45, 0.16), 'ふつうの2人': pair(0.28, 0.08), '息の合った2人': pair(0.18, 0.1, 0.2) })) { bots[k] = v; v.duo = true; }
 const one = (mk, i, round) => {
-  const r = new Race(pickKinds(round, TUNING.stage(round)), round), bot = mk(), v = new Rival(round); let ahead = 0; r.passes = 0; r.close = 0;
+  const r = new Race(pickKinds(round, TUNING.stage(round)), round), bot = mk(), v = new Rival(round); if (mk.duo) easeForTwo(r, v); let ahead = 0; r.passes = 0; r.close = 0;
   while (!r.done) {
     const h = bot(r); r.hold(0, h[0]); r.hold(1, h[1]); r.step(); v.step(r.dist);
     if (!r.done && v.race.done) r.lose('late');

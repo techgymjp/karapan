@@ -4,6 +4,8 @@ import { TUNING } from './tuning.js';
 import { crowdAt } from './sim.js';
 import { BullModel, makeRig } from './models.js';
 import { dress } from './deco.js';
+import { bake } from './geo.js';
+import { bend } from './bend.js';
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Team {
@@ -11,6 +13,10 @@ export class Team {
     this.root = new THREE.Group(); this.lead = [0, 0]; this.amp = [0, 0]; this.lane = 0; this.t0 = light ? 5.3 : 0;
     this.bulls = [new BullModel(0, light), new BullModel(1, light)]; this.bulls.forEach((b, i) => { b.root.position.x = i ? 0.95 : -0.95; this.root.add(b.root); });
     this.rig = makeRig(light); this.root.add(this.rig.root);
+    if (!light) { // 2人で1組：担当の色の目印。#pad の色と同じ
+      const g = new THREE.ConeGeometry(0.2, 0.36, 4); this.marks = new THREE.Mesh(bake([[g, 0x2f7ff0, { p: [-0.95, 0, -0.9], r: [Math.PI, 0, 0] }], [g, 0xff8a1f, { p: [0.95, 0, -0.9], r: [Math.PI, 0, 0] }]]), bend(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 'mark'));
+      this.marks.visible = false; this.marks.frustumCulled = false; this.root.add(this.marks);
+    }
     if (light) this.softShadow(world); // 相手は影の計算をせず、丸い影を敷く
   }
   softShadow(world) {

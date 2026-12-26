@@ -1,5 +1,5 @@
 // 20言語。順番は KEYS と同じ。{t}=タイム {s}=足並みがそろった時間 {n}=秒数
-const KEYS = ['name', 'title', 'load', 'start', 'how', 'back', 'h1', 'h2', 'h3', 'h4', 'h5', 'pc', 'time', 'sync', 'sec', 'again', 'share', 'home', 'copied', 'msg', 'h6', 'round', 'win', 'next', 'edge', 'late', 'won', 'best', 'mud', 'h7', 'deco', 'cloth', 'horn', 'bell', 'got', 'wins', 'h8', 'save', 'hill', 'fest', 'daily', 'dcome', 'dmsg', 'h9', 'h10'];
+const KEYS = ['name', 'title', 'load', 'start', 'how', 'back', 'h1', 'h2', 'h3', 'h4', 'h5', 'pc', 'time', 'sync', 'sec', 'again', 'share', 'home', 'copied', 'msg', 'h6', 'round', 'win', 'next', 'edge', 'late', 'won', 'best', 'mud', 'h7', 'deco', 'cloth', 'horn', 'bell', 'got', 'wins', 'h8', 'save', 'hill', 'fest', 'daily', 'dcome', 'dmsg', 'h9', 'h10', 'duo', 'sideL', 'sideR', 'h11', 'duomsg'];
 const L = {
   ja: [
     '日本語', '牛レース', '読み込み中…', 'はじめる',
@@ -13,6 +13,8 @@ const L = {
     '飾り', '布', '角', '鈴', '新しい飾りが手に入った！次のレースで付けて走ろう。', '通算{n}勝', 'レースに勝つと飾りが増える。飾りで速さは変わらない。', '写真を保存',
     '丘の村', '夕暮れの祭り', '今日の2頭', '今日の挑戦は終わり。明日はまた別の2頭が待っている。',
     '牛レース「今日の2頭」：{s}！', '丘の村では牛車で走る。土のこぶの側の牛が遅れるので、先に声をかけよう。', '「今日の2頭」は全員が同じ2頭で走るタイム勝負。挑戦は1日1回。',
+    '2人で1組', '左の牛', '右の牛',
+    '「2人で1組」は、1台を2人で持ち、1人が1頭ずつ受け持つ。声をかけ合って足音をそろえよう。', '牛レース「2人で1組」：息を合わせて{n}走を勝ち抜いた！',
   ],
   en: [
     'English', 'Bullock Cart Race', 'Loading…', 'Start',
@@ -26,6 +28,8 @@ const L = {
     'Outfits', 'Blanket', 'Horns', 'Bells', 'New decoration! Your bulls will wear it in the next race.', '{n} total wins', 'Win races to collect decorations. They never change your speed.', 'Save photo',
     'Hill village', 'Dusk festival', 'Today’s pair', 'That’s today’s run. A new pair is waiting tomorrow.',
     'Bullock Cart Race, today’s pair: {s}!', 'In the hill village you ride a wheeled cart. The bull that meets an earth bump falls behind, so call it early.', '“Today’s pair” gives everyone the same two bulls. One timed run a day.',
+    'Two players', 'Left bull', 'Right bull',
+    'In “Two players”, two people share one device and each looks after one bull. Talk to each other and match the hoofbeats.', 'Bullock Cart Race, two players: we won {n} in a row together!',
   ],
   es: [
     'Español', 'Carrera de Bueyes', 'Cargando…', 'Empezar',
@@ -39,6 +43,8 @@ const L = {
     'Adornos', 'Manta', 'Cuernos', 'Cascabeles', '¡Nuevo adorno! Tus bueyes lo llevarán en la próxima carrera.', 'Victorias: {n}', 'Gana carreras para conseguir adornos. No cambian la velocidad.', 'Guardar foto',
     'Aldea de la colina', 'Fiesta al atardecer', 'Pareja del día', 'Ya has corrido hoy. Mañana te espera otra pareja.',
     'Carrera de Bueyes, pareja del día: {s}.', 'En la aldea de la colina corres con un carro de ruedas. El buey que pisa un montículo se retrasa: anímalo antes.', 'En la «Pareja del día» todos corren con los mismos dos bueyes. Un intento cronometrado al día.',
+    'Dos jugadores', 'Buey izquierdo', 'Buey derecho',
+    'En «Dos jugadores», dos personas comparten un dispositivo y cada una lleva un buey. Hablad y acompasad los pasos.', 'Carrera de Bueyes, dos jugadores: ¡{n} ganadas seguidas en equipo!',
   ],
   pt: [
     'Português', 'Corrida de Bois', 'Carregando…', 'Começar',
@@ -52,6 +58,8 @@ const L = {
     'Enfeites', 'Manta', 'Chifres', 'Sinos', 'Novo enfeite! Seus bois vão usá-lo na próxima corrida.', 'Vitórias: {n}', 'Vença corridas para ganhar enfeites. Eles não mudam a velocidade.', 'Salvar foto',
     'Vila na colina', 'Festa ao entardecer', 'Dupla do dia', 'Por hoje é só. Amanhã outra dupla espera por você.',
     'Corrida de Bois, dupla do dia: {s}!', 'Na vila da colina você corre com um carro de rodas. O boi que pisa num montinho fica para trás: chame-o antes.', 'Na “Dupla do dia” todos correm com os mesmos dois bois. Uma tentativa por dia, contra o relógio.',
+    'Dois jogadores', 'Boi da esquerda', 'Boi da direita',
+    'Em “Dois jogadores”, duas pessoas dividem um aparelho e cada uma cuida de um boi. Conversem e acertem os passos.', 'Corrida de Bois, dois jogadores: {n} vitórias seguidas em dupla!',
   ],
   de: [
     'Deutsch', 'Ochsenrennen', 'Wird geladen…', 'Start',
@@ -65,6 +73,8 @@ const L = {
     'Schmuck', 'Decke', 'Hörner', 'Glocken', 'Neuer Schmuck! Deine Ochsen tragen ihn im nächsten Rennen.', 'Siege: {n}', 'Mit Siegen sammelst du Schmuck. Er macht nicht schneller.', 'Foto sichern',
     'Hügeldorf', 'Abendfest', 'Gespann des Tages', 'Für heute ist Schluss. Morgen wartet ein neues Gespann.',
     'Ochsenrennen, Gespann des Tages: {s}!', 'Im Hügeldorf fährst du einen Karren mit Rädern. Der Ochse am Erdhügel fällt zurück, also ruf ihn früh.', 'Beim „Gespann des Tages“ laufen alle mit denselben zwei Ochsen. Ein Lauf pro Tag, auf Zeit.',
+    'Zu zweit', 'Linker Ochse', 'Rechter Ochse',
+    'Bei „Zu zweit“ teilt ihr euch ein Gerät, und jeder übernimmt einen Ochsen. Redet miteinander und bringt die Schritte in Gleichklang.', 'Ochsenrennen zu zweit: {n} Siege in Folge im Team!',
   ],
   fr: [
     'Français', 'Course de Bœufs', 'Chargement…', 'Commencer',
@@ -78,6 +88,8 @@ const L = {
     'Parures', 'Tapis', 'Cornes', 'Grelots', 'Nouvelle parure ! Tes bœufs la porteront à la prochaine course.', 'Victoires : {n}', 'Gagne des courses pour obtenir des parures. Elles ne changent pas la vitesse.', 'Enregistrer',
     'Village des collines', 'Fête au crépuscule', 'Duo du jour', 'C’est fini pour aujourd’hui. Un nouveau duo t’attend demain.',
     'Course de Bœufs, duo du jour : {s} !', 'Au village des collines, tu conduis une charrette à roues. Le bœuf qui passe sur une bosse prend du retard : appelle-le avant.', 'Avec le « Duo du jour », tout le monde court avec les deux mêmes bœufs. Un essai chronométré par jour.',
+    'À deux', 'Bœuf de gauche', 'Bœuf de droite',
+    'En mode « À deux », vous partagez un appareil et chacun s’occupe d’un bœuf. Parlez-vous et accordez les pas.', 'Course de Bœufs à deux : {n} victoires d’affilée en équipe !',
   ],
   it: [
     'Italiano', 'Corsa dei Buoi', 'Caricamento…', 'Inizia',
@@ -91,6 +103,8 @@ const L = {
     'Addobbi', 'Coperta', 'Corna', 'Campanelli', 'Nuovo addobbo! I tuoi buoi lo indosseranno nella prossima corsa.', 'Vittorie: {n}', 'Vinci le corse per ottenere addobbi. Non cambiano la velocità.', 'Salva foto',
     'Villaggio in collina', 'Festa al tramonto', 'Coppia del giorno', 'Per oggi è tutto. Domani ti aspetta un’altra coppia.',
     'Corsa dei Buoi, coppia del giorno: {s}!', 'Nel villaggio in collina corri con un carro a ruote. Il bue che incontra un dosso resta indietro: chiamalo prima.', 'Nella “Coppia del giorno” tutti corrono con gli stessi due buoi. Una prova a tempo al giorno.',
+    'In due', 'Bue di sinistra', 'Bue di destra',
+    'In “In due” condividete un dispositivo e ognuno guida un bue. Parlatevi e accordate i passi.', 'Corsa dei Buoi in due: {n} vittorie di fila in coppia!',
   ],
   ko: [
     '한국어', '황소 레이스', '불러오는 중…', '시작',
@@ -104,6 +118,8 @@ const L = {
     '장식', '천', '뿔', '방울', '새 장식을 얻었습니다! 다음 레이스에서 달고 달립니다.', '통산 {n}승', '레이스에서 이기면 장식이 늘어납니다. 속도는 변하지 않습니다.', '사진 저장',
     '언덕 마을', '해질녘 축제', '오늘의 두 마리', '오늘의 도전은 끝났습니다. 내일은 다른 두 마리가 기다립니다.',
     '황소 레이스 ‘오늘의 두 마리’: {s}!', '언덕 마을에서는 바퀴 달린 수레로 달립니다. 흙더미를 밟는 쪽 소가 늦어지니 미리 불러 주세요.', '‘오늘의 두 마리’는 모두가 같은 두 마리로 달리는 기록 경기입니다. 하루에 한 번만 도전할 수 있습니다.',
+    '둘이서 한 조', '왼쪽 소', '오른쪽 소',
+    '‘둘이서 한 조’는 한 대를 둘이 함께 들고 한 마리씩 맡습니다. 서로 말을 주고받으며 발소리를 맞춰 보세요.', '황소 레이스 ‘둘이서 한 조’: 호흡을 맞춰 {n}연승!',
   ],
   'zh-TW': [
     '繁體中文', '雙牛競速', '載入中…', '開始',
@@ -117,6 +133,8 @@ const L = {
     '裝飾', '披布', '牛角', '鈴鐺', '獲得新裝飾！下一場就會戴上。', '累計 {n} 勝', '贏得比賽就能收集裝飾。裝飾不影響速度。', '儲存照片',
     '山丘村莊', '黃昏祭典', '今日雙牛', '今天的挑戰結束了。明天會有另外兩頭牛等著你。',
     '雙牛競速「今日雙牛」：{s}！', '山丘村莊要駕有輪子的牛車。踩到土堆的那頭牛會落後，記得提早呼喚牠。', '「今日雙牛」是所有人都用同樣兩頭牛的計時賽，一天只能挑戰一次。',
+    '兩人一組', '左邊的牛', '右邊的牛',
+    '「兩人一組」是兩個人共用一台裝置，一人負責一頭牛。互相出聲，讓腳步聲合而為一吧。', '雙牛競速「兩人一組」：默契十足，連勝 {n} 場！',
   ],
   id: [
     'Bahasa Indonesia', 'Karapan Sapi', 'Memuat…', 'Mulai',
@@ -130,6 +148,8 @@ const L = {
     'Hiasan', 'Kain', 'Tanduk', 'Lonceng', 'Hiasan baru! Sapimu memakainya di balapan berikutnya.', 'Total menang: {n}', 'Menangkan balapan untuk mendapat hiasan. Kecepatan tidak berubah.', 'Simpan foto',
     'Desa perbukitan', 'Pesta senja', 'Pasangan hari ini', 'Balapan hari ini selesai. Besok ada pasangan lain menunggu.',
     'Karapan Sapi, pasangan hari ini: {s}!', 'Di desa perbukitan kamu memakai pedati beroda. Sapi yang menginjak gundukan tanah akan tertinggal, jadi panggil lebih awal.', 'Di “Pasangan hari ini” semua orang memakai dua sapi yang sama. Satu kali adu waktu per hari.',
+    'Berdua', 'Sapi kiri', 'Sapi kanan',
+    'Di mode “Berdua”, dua orang memakai satu perangkat dan masing-masing memegang satu sapi. Saling bicara dan samakan langkahnya.', 'Karapan Sapi berdua: kami menang {n} kali beruntun!',
   ],
   ru: [
     'Русский', 'Гонки на быках', 'Загрузка…', 'Начать',
@@ -143,6 +163,8 @@ const L = {
     'Украшения', 'Попона', 'Рога', 'Бубенцы', 'Новое украшение! Быки наденут его в следующей гонке.', 'Всего побед: {n}', 'Побеждайте, чтобы собирать украшения. На скорость они не влияют.', 'Сохранить фото',
     'Деревня на холмах', 'Праздник на закате', 'Пара дня', 'На сегодня всё. Завтра вас ждёт новая пара.',
     'Гонки на быках, пара дня: {s}!', 'В деревне на холмах вы едете на повозке с колёсами. Бык, наступивший на бугор, отстаёт — подзовите его заранее.', 'В «Паре дня» у всех одни и те же два быка. Один заезд на время в день.',
+    'Вдвоём', 'Левый бык', 'Правый бык',
+    'В режиме «Вдвоём» двое играют на одном устройстве, и у каждого свой бык. Переговаривайтесь и ведите быков в ногу.', 'Гонки на быках вдвоём: побед подряд — {n}!',
   ],
   vi: [
     'Tiếng Việt', 'Đua Bò', 'Đang tải…', 'Bắt đầu',
@@ -156,6 +178,8 @@ const L = {
     'Trang trí', 'Khăn', 'Sừng', 'Chuông', 'Có đồ trang trí mới! Đôi bò sẽ đeo ở cuộc đua tới.', 'Tổng số trận thắng: {n}', 'Thắng đua để nhận đồ trang trí. Tốc độ không thay đổi.', 'Lưu ảnh',
     'Làng trên đồi', 'Lễ hội hoàng hôn', 'Cặp bò hôm nay', 'Hôm nay bạn đã đua xong. Ngày mai có cặp bò khác đang chờ.',
     'Đua Bò, cặp bò hôm nay: {s}!', 'Ở làng trên đồi, bạn đi xe bò có bánh. Con bò giẫm phải ụ đất sẽ bị chậm, hãy gọi nó sớm.', 'Ở “Cặp bò hôm nay”, mọi người đều đua với cùng hai con bò. Mỗi ngày một lượt tính giờ.',
+    'Hai người', 'Bò bên trái', 'Bò bên phải',
+    'Ở chế độ “Hai người”, hai bạn dùng chung một máy, mỗi người lo một con bò. Hãy gọi nhau để bước chân khớp nhịp.', 'Đua Bò hai người: cùng nhau thắng liên tiếp {n} trận!',
   ],
   tr: [
     'Türkçe', 'Öküz Yarışı', 'Yükleniyor…', 'Başla',
@@ -169,6 +193,8 @@ const L = {
     'Süsler', 'Örtü', 'Boynuz', 'Çanlar', 'Yeni süs! Öküzlerin sonraki yarışta takacak.', 'Toplam galibiyet: {n}', 'Yarış kazandıkça süs kazanırsın. Süsler hızı değiştirmez.', 'Fotoğrafı kaydet',
     'Tepe köyü', 'Akşam şenliği', 'Günün çifti', 'Bugünlük bu kadar. Yarın seni başka bir çift bekliyor.',
     'Öküz Yarışı, günün çifti: {s}!', 'Tepe köyünde tekerlekli kağnıyla yarışırsın. Toprak tümseğe basan öküz geride kalır, onu önceden çağır.', '“Günün çifti”nde herkes aynı iki öküzle yarışır. Günde bir kez, zamana karşı.',
+    'İki kişi', 'Soldaki öküz', 'Sağdaki öküz',
+    '“İki kişi” modunda tek cihazı paylaşırsınız, her biriniz bir öküzle ilgilenir. Konuşun ve adımları denk getirin.', 'Öküz Yarışı, iki kişi: birlikte üst üste {n} galibiyet!',
   ],
   th: [
     'ไทย', 'แข่งวัวคู่', 'กำลังโหลด…', 'เริ่ม',
@@ -182,6 +208,8 @@ const L = {
     'ของตกแต่ง', 'ผ้า', 'เขา', 'กระดิ่ง', 'ได้ของตกแต่งใหม่! วัวจะใส่ในการแข่งครั้งหน้า', 'ชนะรวม {n} ครั้ง', 'ชนะการแข่งเพื่อรับของตกแต่ง ความเร็วไม่เปลี่ยน', 'บันทึกรูป',
     'หมู่บ้านบนเนิน', 'งานเทศกาลยามเย็น', 'วัวคู่วันนี้', 'วันนี้แข่งไปแล้ว พรุ่งนี้มีวัวคู่ใหม่รออยู่',
     'แข่งวัวคู่ “วัวคู่วันนี้”: {s}!', 'ที่หมู่บ้านบนเนินจะใช้เกวียนมีล้อ วัวตัวที่เหยียบเนินดินจะช้าลง ให้ส่งเสียงเรียกไว้ก่อน', '“วัวคู่วันนี้” ทุกคนใช้วัวสองตัวเดียวกันแข่งจับเวลา เล่นได้วันละหนึ่งครั้ง',
+    'เล่นสองคน', 'วัวตัวซ้าย', 'วัวตัวขวา',
+    '“เล่นสองคน” คือสองคนใช้เครื่องเดียวกัน ดูแลวัวคนละตัว คุยกันแล้วทำให้เสียงฝีเท้าตรงกัน', 'แข่งวัวคู่แบบสองคน: ร่วมใจกันชนะติดต่อกัน {n} ครั้ง!',
   ],
   ar: [
     'العربية', 'سباق الثيران', 'جارٍ التحميل…', 'ابدأ',
@@ -195,6 +223,8 @@ const L = {
     'الزينة', 'الغطاء', 'القرون', 'الأجراس', 'زينة جديدة! سيرتديها الثوران في السباق القادم.', 'مجموع الانتصارات: {n}', 'اربح السباقات لتجمع الزينة. الزينة لا تغيّر السرعة.', 'حفظ الصورة',
     'قرية التلال', 'مهرجان الغروب', 'ثورا اليوم', 'انتهى سباق اليوم. غدًا ينتظرك ثوران آخران.',
     'سباق الثيران، ثورا اليوم: {s}!', 'في قرية التلال تقود عربة بعجلات. الثور الذي يدوس كومة التراب يتأخر، فنادِه مبكرًا.', 'في «ثورا اليوم» يتسابق الجميع بالثورين نفسيهما. محاولة واحدة في اليوم ضد الوقت.',
+    'لاعبان', 'الثور الأيسر', 'الثور الأيمن',
+    'في وضع «لاعبان» يتشارك شخصان جهازًا واحدًا ويتولى كل منهما ثورًا. تحدّثا معًا ووحّدا الخطى.', 'سباق الثيران، لاعبان: عدد انتصاراتنا المتتالية معًا {n}!',
   ],
   hi: [
     'हिन्दी', 'बैलगाड़ी रेस', 'लोड हो रहा है…', 'शुरू करें',
@@ -208,6 +238,8 @@ const L = {
     'सजावट', 'कपड़ा', 'सींग', 'घंटियाँ', 'नई सजावट मिली! अगली रेस में बैल इसे पहनेंगे।', 'कुल जीत: {n}', 'रेस जीतकर सजावट पाएँ। इससे रफ़्तार नहीं बदलती।', 'फ़ोटो सहेजें',
     'पहाड़ी गाँव', 'साँझ का मेला', 'आज की जोड़ी', 'आज की दौड़ पूरी हुई। कल नई जोड़ी मिलेगी।',
     'बैलगाड़ी रेस, आज की जोड़ी: {s}!', 'पहाड़ी गाँव में पहियों वाली गाड़ी चलती है। मिट्टी के टीले पर चढ़ा बैल पीछे रह जाता है, इसलिए उसे पहले से पुकारें।', '“आज की जोड़ी” में सबको वही दो बैल मिलते हैं। दिन में एक बार, समय के मुक़ाबले।',
+    'दो खिलाड़ी', 'बायाँ बैल', 'दायाँ बैल',
+    '“दो खिलाड़ी” में दो लोग एक ही फ़ोन पर खेलते हैं और हर कोई एक बैल सँभालता है। आपस में बात करें और क़दम मिलाएँ।', 'बैलगाड़ी रेस, दो खिलाड़ी: मिलकर लगातार {n} जीत!',
   ],
   bn: [
     'বাংলা', 'গরুর দৌড়', 'লোড হচ্ছে…', 'শুরু',
@@ -221,6 +253,8 @@ const L = {
     'সাজ', 'কাপড়', 'শিং', 'ঘণ্টা', 'নতুন সাজ পেয়েছেন! পরের দৌড়ে গরু দুটি এটি পরবে।', 'মোট জয়: {n}', 'দৌড়ে জিতে সাজ সংগ্রহ করুন। এতে গতি বদলায় না।', 'ছবি সংরক্ষণ',
     'পাহাড়ি গ্রাম', 'সন্ধ্যার মেলা', 'আজকের জোড়া', 'আজকের দৌড় শেষ। কাল নতুন জোড়া অপেক্ষা করবে।',
     'গরুর দৌড়, আজকের জোড়া: {s}!', 'পাহাড়ি গ্রামে চাকাওয়ালা গাড়ি চলে। মাটির ঢিবিতে পা পড়া গরুটি পিছিয়ে যায়, তাই আগেই ডাকুন।', '“আজকের জোড়া”য় সবাই একই দুটি গরু পায়। দিনে একবার, সময়ের বিরুদ্ধে।',
+    'দুজন মিলে', 'বাঁ দিকের গরু', 'ডান দিকের গরু',
+    '“দুজন মিলে” খেলায় দুজন একই ফোনে খেলেন, প্রত্যেকে একটি করে গরু সামলান। কথা বলে পায়ের তাল মেলান।', 'গরুর দৌড়, দুজন মিলে: টানা {n} জয়!',
   ],
   ur: [
     'اردو', 'بیلوں کی دوڑ', 'لوڈ ہو رہا ہے…', 'شروع کریں',
@@ -234,6 +268,8 @@ const L = {
     'سجاوٹ', 'کپڑا', 'سینگ', 'گھنٹیاں', 'نئی سجاوٹ مل گئی! اگلی دوڑ میں بیل اسے پہنیں گے۔', 'کل جیت: {n}', 'دوڑ جیت کر سجاوٹ حاصل کریں۔ اس سے رفتار نہیں بدلتی۔', 'تصویر محفوظ کریں',
     'پہاڑی گاؤں', 'شام کا میلہ', 'آج کی جوڑی', 'آج کی دوڑ مکمل ہوئی۔ کل نئی جوڑی ملے گی۔',
     'بیلوں کی دوڑ، آج کی جوڑی: {s}!', 'پہاڑی گاؤں میں پہیوں والی گاڑی چلتی ہے۔ مٹی کے ڈھیر پر چڑھنے والا بیل پیچھے رہ جاتا ہے، اس لیے اسے پہلے سے پکاریں۔', '”آج کی جوڑی“ میں سب کو وہی دو بیل ملتے ہیں۔ دن میں ایک بار، وقت کے مقابلے میں۔',
+    'دو کھلاڑی', 'بایاں بیل', 'دایاں بیل',
+    '”دو کھلاڑی“ میں دو لوگ ایک ہی فون پر کھیلتے ہیں اور ہر ایک ایک بیل سنبھالتا ہے۔ آپس میں بات کریں اور قدم ملائیں۔', 'بیلوں کی دوڑ، دو کھلاڑی: مل کر لگاتار {n} جیت!',
   ],
   sw: [
     'Kiswahili', 'Mbio za Ng’ombe', 'Inapakia…', 'Anza',
@@ -247,6 +283,8 @@ const L = {
     'Mapambo', 'Kitambaa', 'Pembe', 'Kengele', 'Pambo jipya! Ng’ombe wako watalivaa katika mbio zijazo.', 'Jumla ya ushindi: {n}', 'Shinda mbio upate mapambo. Hayabadilishi kasi.', 'Hifadhi picha',
     'Kijiji cha kilimani', 'Tamasha la jioni', 'Jozi ya leo', 'Umeshakimbia leo. Kesho kuna jozi nyingine.',
     'Mbio za Ng’ombe, jozi ya leo: {s}!', 'Katika kijiji cha kilimani unatumia mkokoteni wa magurudumu. Ng’ombe anayekanyaga tuta la udongo hubaki nyuma, hivyo mwite mapema.', 'Katika “Jozi ya leo” kila mtu hutumia ng’ombe wale wale wawili. Jaribio moja kwa siku, dhidi ya muda.',
+    'Wawili pamoja', 'Ng’ombe wa kushoto', 'Ng’ombe wa kulia',
+    'Katika “Wawili pamoja”, watu wawili hutumia kifaa kimoja na kila mmoja hushughulikia ng’ombe mmoja. Zungumzeni na mlinganishe hatua.', 'Mbio za Ng’ombe, wawili pamoja: tumeshinda mara {n} mfululizo!',
   ],
   ta: [
     'தமிழ்', 'மாட்டு வண்டிப் பந்தயம்', 'ஏற்றுகிறது…', 'தொடங்கு',
@@ -260,6 +298,8 @@ const L = {
     'அலங்காரம்', 'துணி', 'கொம்பு', 'மணிகள்', 'புதிய அலங்காரம்! அடுத்த பந்தயத்தில் காளைகள் அணியும்.', 'மொத்த வெற்றிகள்: {n}', 'வென்று அலங்காரங்களைச் சேருங்கள். வேகம் மாறாது.', 'படத்தைச் சேமி',
     'மலைக் கிராமம்', 'மாலை விழா', 'இன்றைய ஜோடி', 'இன்றைய ஓட்டம் முடிந்தது. நாளை வேறொரு ஜோடி காத்திருக்கும்.',
     'மாட்டு வண்டிப் பந்தயம், இன்றைய ஜோடி: {s}!', 'மலைக் கிராமத்தில் சக்கர வண்டியில் ஓடுவீர்கள். மண் மேட்டை மிதிக்கும் காளை பின்தங்கும்; முன்கூட்டியே அழையுங்கள்.', '“இன்றைய ஜோடி”யில் எல்லோருக்கும் அதே இரண்டு காளைகள். ஒரு நாளைக்கு ஒரு முறை, நேரத்துடன் போட்டி.',
+    'இருவர் ஆட்டம்', 'இடது காளை', 'வலது காளை',
+    '“இருவர் ஆட்டம்” என்பதில் இருவர் ஒரே சாதனத்தில் விளையாடி, ஆளுக்கொரு காளையைக் கவனிப்பார்கள். பேசிக்கொண்டே அடிகளை ஒன்றாக்குங்கள்.', 'மாட்டு வண்டிப் பந்தயம், இருவர் ஆட்டம்: சேர்ந்து தொடர்ச்சியாக {n} வெற்றி!',
   ],
 };
 

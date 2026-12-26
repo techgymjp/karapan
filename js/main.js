@@ -3,7 +3,7 @@ import { TUNING } from './tuning.js';
 import { Race, STEP, pickKinds, crowdAt } from './sim.js';
 import { hillY } from './bend.js';
 import { daily, today, seeded } from './daily.js';
-import { Rival } from './rival.js';
+import { Rival, easeForTwo } from './rival.js';
 import { readTeam, splat } from './models.js';
 import { Team } from './team.js';
 import { buildWorld, HAZE } from './world.js';
@@ -73,15 +73,16 @@ function setup() {
   const hard = day ? TUNING.daily.round : round; kinds = pickKinds(hard, stage, rnd);
   side = rnd() < 0.5 ? -1 : 1; me.reset(side * TUNING.course.laneX, stage, rnd); foe.reset(-side * TUNING.course.laneX, stage, rnd);
   me.wear(closet.wear); world.setStage(stage); audio.wet = stage === 'mud'; dust.u.mud.value = audio.wet ? 1 : 0; splat.value = 0; risk = false;
-  race = new Race(kinds, hard, rnd, stage); rival = new Rival(hard, rnd, stage); rival.race.bumps = race.bumps; world.setBumps(race.bumps); dust.u.tint.value.set(stage === 'fest' ? 0xc08a78 : 0xffffff); foeEnd = false; acc = 0; kick = shake = 0; resultShown = false; shot = false; gift = null; setPhoto(null); nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
+  race = new Race(kinds, hard, rnd, stage); rival = new Rival(hard, rnd, stage); rival.race.bumps = race.bumps; if (duo) easeForTwo(race, rival); world.setBumps(race.bumps); dust.u.tint.value.set(stage === 'fest' ? 0xc08a78 : 0xffffff); foeEnd = false; acc = 0; kick = shake = 0; resultShown = false; shot = false; gift = null; setPhoto(null); nextGesture = 0; dash = TUNING.round.lastDash; ahead = 0;
 }
+let duo = false, duoBest = 0; try { duoBest = +localStorage.getItem('karapan.duo') || 0; } catch (e) { /* 保存できない環境 */ } // 2人で1組
 let day = '', stage = 'grass', foeEnd = false; const DAYS = ['grass', 'mud', 'hill', 'fest']; // day: 今日の2頭の日付
 const place = () => ({ mud: ' · ' + tr('mud'), hill: ' · ' + tr('hill'), fest: ' · ' + tr('fest') }[stage] || '');
-function begin(r, d = '') {
-  round = r; day = d; if (r === FIRST) syncSum = 0;
-  mode = 'intro'; setup(); modeT = 0; introStep = 0; show('race'); snapCam(); hudText = '-'; hud(); $('hRound').textContent = (day ? tr('daily') : tr('round', { n: r + 1 })) + place();
+function begin(r, d = '', two = duo) {
+  round = r; day = d; duo = two && !d; app.dataset.duo = duo ? 1 : ''; if (r === FIRST) syncSum = 0;
+  mode = 'intro'; setup(); modeT = 0; introStep = 0; show('race'); snapCam(); hudText = '-'; hud(); $('hRound').textContent = (day ? tr('daily') : (duo ? tr('duo') + ' · ' : '') + tr('round', { n: r + 1 })) + place();
 }
-function toTitle() { round = 0; day = ''; mode = 'title'; setup(); modeT = 0; show('title'); snapCam(); hud(); }
+function toTitle() { round = 0; day = ''; duo = false; app.dataset.duo = ''; mode = 'title'; setup(); modeT = 0; show('title'); snapCam(); hud(); }
 
 // 相手との差と、2組の進み。自分の2頭のずれは数字にしない
 let hudText = ''; const warn = $('warn').children, warnOn = [0, 0];
@@ -160,12 +161,14 @@ function onEvent(e, delay) {
     if (e.why === 'edge') { dust.fan(x, z, Math.sign(race.x), 2.6, Math.ceil(26 * DUST)); dust.fan(x, z, -Math.sign(race.x), 1.4, Math.ceil(12 * DUST)); if (navigator.vibrate) navigator.vibrate([40, 40, 80]); }
   }
 }
-function saveBest() { if (won > best && !FIRST && !day) { best = won; try { localStorage.setItem('karapan.best', best); } catch (e) { /* 保存できない環境 */ } } }
+function saveBest() {
+  if (duo) { if (won > duoBest && !FIRST) { duoBest = won; try { localStorage.setItem('karapan.duo', duoBest); } catch (e) { /* 保存できない環境 */ } } return; }
+  if (won > best && !FIRST && !day) { best = won; try { localStorage.setItem('karapan.best', best); } catch (e) { /* 保存できない環境 */ } } }
 function result() {
   const lose = mode === 'lose', put = (i, k, v) => { $('k' + i).textContent = tr(k); $('v' + i).textContent = v; };
   $('rHead').textContent = tr(lose ? race.lost === 'edge' ? 'edge' : 'late' : 'win');
   if (day) { put(1, 'time', lose ? '–' : seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
-  else if (lose) { put(1, 'won', won); put(2, 'best', best); } else { put(1, 'time', seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
+  else if (lose) { put(1, 'won', won); put(2, 'best', duo ? duoBest : best); } else { put(1, 'time', seconds(race.time)); put(2, 'sync', seconds(race.syncTotal)); }
   $('again').textContent = tr(day ? 'start' : lose ? 'again' : 'next'); $('got').textContent = day ? tr('dcome') : gift ? tr('got') : ''; show('result'); fitHead();
 }
 function fitHead() { const e = $('rHead'); e.style.fontSize = ''; const w = e.scrollWidth, max = $('card').clientWidth; if (w > max) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * max / w + 'px'; }
@@ -182,7 +185,7 @@ function snapshot() {
     dust.u.k.value = h / (2 * Math.tan(lens.fov * Math.PI / 360)); dust.u.cap.value = h * 0.2; streaks.o.visible = false;
     world.update(lens, clock, x, z, cheer); renderer.render(scene, lens); return canvas;
   };
-  const line = (day ? tr('daily') + ' ' + day.slice(5).replace('-', '/') : tr('round', { n: round + 1 })) + place() + (mode === 'goal' ? ' · ' + seconds(race.time) : '');
+  const line = (duo ? tr('duo') + ' · ' : '') + (day ? tr('daily') + ' ' + day.slice(5).replace('-', '/') : tr('round', { n: round + 1 })) + place() + (mode === 'goal' ? ' · ' + seconds(race.time) : '');
   takePhoto(shoot, { title: tr('title'), line, url: SHARE_URL, mud: audio.wet }).then((b) => { if (race === id && b) setPhoto(b); });
   renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); pointScale(); audio.play('shutter', { gain: 0.5 });
 }
@@ -247,6 +250,8 @@ function pose(dt) {
   world.uni.teams.value.set(me.lane + race.x, seenZ(), foe.lane + rival.race.x, -rival.race.dist * VIEW);
   const go = mode === 'title' || mode === 'intro' ? 'idle' : null, R = rival.race;
   me.pose(race, go || (mode === 'run' ? 'run' : mode === 'goal' ? 'win' : 'lose'), mode === 'run' || mode === 'intro' ? input.now : NONE, clock, dt);
+  me.marks.visible = duo && (mode === 'intro' || (mode === 'run' && modeT < 1.6)); me.marks.position.y = 2.32 + 0.07 * Math.sin(clock * 6); // どちらの牛の担当か
+  app.dataset.tags = me.marks.visible ? 1 : '';
   foe.pose(R, go || (!R.done ? 'run' : race.lost === 'late' ? 'win' : 'lose'), !go && !R.done ? [R.bulls[0].held, R.bulls[1].held] : NONE, clock, dt);
 }
 const NONE = [false, false];
@@ -301,11 +306,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { run
 
 // ---- ボタン ----
 let busy = false;
-$('start').onclick = async () => {
+const play = (two) => async () => {
   if (!ready || busy) return; busy = true;
   if (TOUCH && document.documentElement.requestFullscreen) goWide();
-  await audio.unlock(); busy = false; begin(FIRST);
+  await audio.unlock(); busy = false; begin(FIRST, '', two);
 };
+$('start').onclick = play(false); $('duo').onclick = play(true);
 async function goWide() { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* 使えない端末はそのまま */ } }
 $('how').onclick = () => { show('howto'); $('howto').scrollTop = 0; };
 $('back').onclick = () => show('title');
@@ -334,7 +340,7 @@ $('deco').onclick = () => { if (!ready) return; shelf(); foe.root.visible = fals
 $('done').onclick = () => { foe.root.visible = true; show('title'); };
 $('save').onclick = () => { if (!photo) return; const a = document.createElement('a'); a.href = photoURL; a.download = `karapan-${round + 1}.jpg`; a.click(); };
 $('share').onclick = async () => {
-  const text = (day ? tr('dmsg', { s: race.lost ? '–' : seconds(race.time) }) : tr('msg', { n: won, s: seconds(syncSum) })) + ' #techgym';
+  const text = (day ? tr('dmsg', { s: race.lost ? '–' : seconds(race.time) }) : tr(duo ? 'duomsg' : 'msg', { n: won, s: seconds(syncSum) })) + ' #techgym';
   if (navigator.share && TOUCH) {
     const f = photo && new File([photo], 'karapan.jpg', { type: 'image/jpeg' }), withPhoto = { text: text + '\n' + SHARE_URL, files: [f] }; // 写真を添えられる端末では一緒に送る
     if (f && navigator.canShare?.(withPhoto)) { try { await navigator.share(withPhoto); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -355,5 +361,5 @@ applyLang(firstLang()); resize();
   await build3D(); setup(); resize(); snapCam(); hud();
   dust.fan(0, 0, 1, 0.01, 2); me.wear({ cloth: 1, horn: 1, bell: 1 }); renderer.compile(scene, camera); me.wear(closet.wear); run(true);
   await audio.prepare();
-  ready = true; dailyLabel(); $('start').disabled = $('daily').disabled = false; $('start').textContent = tr('start');
+  ready = true; dailyLabel(); $('start').disabled = $('daily').disabled = $('duo').disabled = false; $('start').textContent = tr('start');
 })();

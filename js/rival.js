@@ -28,3 +28,6 @@ export class Rival {
     r.step();
   }
 }
+
+// 2人で1組：息を合わせるのが難しい分だけ、少しゆるめる
+export function easeForTwo(race, rival) { race.turnGain *= T.duo.turn; rival.goal += T.duo.slack; }
