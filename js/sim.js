@@ -8,10 +8,10 @@ const wrap = (a) => a - TAU * Math.round(a / TAU);
 export const BEATS = [0, 0.16, 0.32];
 
 class Bull {
-  constructor(kind, rnd) {
+  constructor(kind, rnd, whim) {
     this.kind = kind;
     const c = T.bulls[kind];
-    this.c = { ...c, max: c.max + (rnd() * 2 - 1) * c.vary };
+    this.c = { ...c, max: c.max + (rnd() * 2 - 1) * c.vary, whim: c.whim * whim };
     this.pace = T.startPace;
     this.phase = 0;           // 0..1 で1周期
     this.held = false;        // 指
@@ -31,12 +31,13 @@ class Bull {
 
 export class Race {
   // kinds: ['hasty','calm'] のように左・右の順
-  constructor(kinds, rnd = Math.random) {
-    this.bulls = kinds.map((k) => new Bull(k, rnd));
+  constructor(kinds, round = 0, rnd = Math.random) {
+    this.bulls = kinds.map((k) => new Bull(k, rnd, T.round.whim(round)));
+    this.limit = T.round.limit(round); this.turnGain = T.turn.gain * T.round.turn(round);
     this.bulls[1].phase = 0.35 + rnd() * 0.3;
     this.time = 0; this.dist = 0; this.x = 0; this.heading = 0; this.speed = 0;
     this.synced = false; this.syncRun = 0; this.syncTotal = 0; this.tier = 0;
-    this.near = 0; this.recover = 0; this.stops = 0; this.done = false;
+    this.near = 0; this.done = false; this.lost = null; // lost: 'edge' コースの外 / 'time' 時間切れ
     this.events = [];         // {type, ...} 1ステップごとに空にする
   }
 
@@ -56,8 +57,6 @@ export class Race {
     if (!this.done) this.time += dt;
     const t = this.time;
 
-    if (this.recover > 0) { this.stepRecover(dt); return; }
-
     a.update(t, dt); b.update(t, dt);
     if (this.synced) {
       const m = (a.pace + b.pace) / 2, k = T.sync.help * dt;
@@ -73,7 +72,7 @@ export class Race {
 
     const U = T.turn, gap = this.paceGap;
     const over = Math.sign(gap) * Math.max(0, Math.abs(gap) - U.dead);
-    this.heading += over * U.gain * dt;
+    this.heading += over * this.turnGain * dt;
     this.heading -= this.heading * (this.synced ? U.straightenSync : U.straighten) * dt;
     this.heading = Math.max(-U.max, Math.min(U.max, this.heading));
     this.x += Math.sin(this.heading) * this.speed * dt;
@@ -81,14 +80,15 @@ export class Race {
 
     if (!this.done && this.dist >= T.course.length) { this.done = true; ev.push({ type: 'finish' }); return; }
 
-    const lim = T.course.halfWidth - T.course.teamHalfWidth;
-    if (Math.abs(this.x) >= lim) {
-      this.x = Math.sign(this.x) * lim;
-      this.recover = T.edge.recoverSec; this.stops++;
-      this.breakSync();
-      ev.push({ type: 'edge', side: Math.sign(this.x) });
-    }
+    if (this.done) return;
+    if (this.danger >= 1) this.lose('edge');
+    else if (this.time >= this.limit) this.lose('time');
   }
+
+  // 0 = まん中、1 = 端
+  get danger() { return Math.abs(this.x) / (T.course.halfWidth - T.course.teamHalfWidth); }
+  get left() { return Math.max(0, this.limit - this.time); }
+  lose(why) { this.done = true; this.lost = why; this.breakSync(); this.events.push({ type: 'lose', why }); }
 
   stepFeet(dt, pull) {
     const [a, b] = this.bulls;
@@ -127,23 +127,5 @@ export class Race {
   breakSync() {
     if (this.synced) this.events.push({ type: 'break' });
     this.synced = false; this.near = 0; this.syncRun = 0;
-  }
-
-  // 端に触れた：曲がって止まり、まん中のほうへ歩いて戻る
-  stepRecover(dt) {
-    const lim = T.course.halfWidth - T.course.teamHalfWidth;
-    this.recover -= dt;
-    this.speed += (0 - this.speed) * 6 * dt;
-    this.dist += this.speed * dt * 0.5;
-    this.heading += (0 - this.heading) * 3 * dt;
-    if (this.recover < T.edge.recoverSec * 0.7) {
-      this.x += (Math.sign(this.x) * lim * T.edge.backTo - this.x) * 2.6 * dt;
-    }
-    for (const q of this.bulls) {
-      q.queue.length = 0; q.called = q.held;
-      q.pace += (T.startPace - q.pace) * 5 * dt;
-    }
-    this.stepFeet(dt * 0.6, false);
-    if (this.recover <= 0) { this.recover = 0; this.events.push({ type: 'ready' }); }
   }
 }

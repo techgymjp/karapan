@@ -1,6 +1,6 @@
 // 音はすべてここで合成する。prepare() で全部の波形を作り終えてから「はじめる」を押せるようにする。
 const AC = window.AudioContext || window.webkitAudioContext;
-let ctx = null, master = null, wind = null, windLP = null;
+let ctx = null, master = null, wind = null, windLP = null, crowd = null;
 const buf = {};
 
 const noise = () => Math.random() * 2 - 1;
@@ -81,6 +81,13 @@ const JOBS = [
   () => { buf.snort = snort(0.34, 0.5); buf.sigh = snort(0.75, 0.22); buf.moo = moo(); },
   ...SCALE.map((f, i) => () => { buf['m' + i] = metal(f, 0.9); }),
   () => { buf.gong = metal(147, 1.6); },
+  () => { // 人々のざわめき：声の高さの雑音を、ばらばらに揺らして重ねる
+    buf.crowd = make(3, (d, sr, n) => {
+      const V = Array.from({ length: 7 }, (_, k) => ({ f: 380 + k * 210, a: 0, b: 0, w: 1 + (k * 7) % 5, p: k * 1.7 }));
+      for (let i = 0; i < n; i++) { const x = noise(); let s = 0; for (const v of V) { const w = 2 * Math.sin(Math.PI * v.f / sr); v.a += w * v.b; v.b += w * (x - v.a - 0.16 * v.b); s += v.b * (0.6 + 0.4 * Math.sin(6.2832 * v.w * i / n + v.p)); } d[i] = s * 0.16; }
+    });
+  },
+  () => { buf.tick = hoof(520, 0.09, 0.1); },
   () => {
     buf.wind = make(2, (d, sr, n) => {
       let a = 0; const tmp = new Float32Array(n + 2000);
@@ -114,6 +121,7 @@ export const audio = {
       windLP = ctx.createBiquadFilter(); windLP.type = 'lowpass'; windLP.frequency.value = 500;
       wind = ctx.createGain(); wind.gain.value = 0;
       s.connect(windLP); windLP.connect(wind); wind.connect(master); s.start();
+      const q = ctx.createBufferSource(); q.buffer = buf.crowd; q.loop = true; crowd = ctx.createGain(); crowd.gain.value = 0; q.connect(crowd); crowd.connect(master); q.start();
     }
   },
   suspend() { if (ctx) ctx.suspend().catch(() => {}); },
@@ -140,8 +148,9 @@ export const audio = {
   wind(speed, synced) {
     if (!wind) return;
     const t = ctx.currentTime;
-    wind.gain.setTargetAtTime(Math.min(0.5, speed * 0.022) * (synced ? 1.7 : 1), t, 0.12);
+    wind.gain.setTargetAtTime(Math.min(0.5, speed * 0.03) * (synced ? 1.7 : 1), t, 0.12);
     windLP.frequency.setTargetAtTime(300 + speed * (synced ? 120 : 45), t, 0.12);
   },
+  crowd(v) { if (crowd) crowd.gain.setTargetAtTime(v, ctx.currentTime, 0.25); },
   note(i, gain = 0.5, delay = 0) { this.play('m' + Math.max(0, Math.min(SCALE.length - 1, i)), { gain, delay }); },
 };

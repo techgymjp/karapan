@@ -21,7 +21,9 @@
 <body>
 <div id="app" data-screen="title">
   <canvas id="view"></canvas>
+  <div id="warn"><i></i><i></i></div>
   <div id="pad"><i></i><i></i></div>
+  <div id="hud" class="txt"><span id="hRound"></span><b id="hTime"></b><div id="track"><i id="hGoal"></i><u id="hPace"></u></div></div>
 
   <section id="title">
     <h1 class="txt" data-t="title">牛レース</h1>
@@ -35,19 +37,19 @@
   <section id="howto" class="txt">
     <h2 data-t="how">遊び方</h2>
     <ul>
-      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h5"></li>
+      <li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h6"></li><li data-t="h5"></li>
       <li class="pc" data-t="pc"></li>
     </ul>
     <button id="back" class="main" data-t="back">もどる</button>
   </section>
 
   <section id="result">
-    <dl class="txt">
-      <div><dt data-t="time">タイム</dt><dd id="rTime"></dd></div>
-      <div><dt data-t="sync">足並みがそろった時間</dt><dd id="rSync"></dd></div>
-    </dl>
+    <div id="card" class="txt">
+      <h2 id="rHead"></h2>
+      <dl><div><dt id="k1"></dt><dd id="v1"></dd></div><div><dt id="k2"></dt><dd id="v2"></dd></div></dl>
+    </div>
     <div class="row">
-      <button id="again" class="main" data-t="again">もう1本</button>
+      <button id="again" class="main">もう1本</button>
       <button id="share" data-t="share">シェア</button>
       <button id="home" data-t="home">タイトルへ</button>
     </div>

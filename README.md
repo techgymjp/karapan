@@ -4,6 +4,7 @@
 
 - 遊ぶ：https://techgymjp.github.io/karapan/ （GitHub Pages、`main` ブランチのルートを公開）
 - 今あるのは段階1（試作）：乾いた草地、せっかちな牛とのんびりした牛、130m
+- 勝ち抜き制：制限時間内にゴールすると次のレースへ。コースの外に出るか、時間が切れると終わり
 
 ## 手元で動かす
 
@@ -21,14 +22,25 @@ python3 -m http.server 8000
 | `js/sim.js` | 走りの計算。画面や音に触れない |
 | `js/audio.js` | 音の合成。「はじめる」を押せるようになる前に全部作り終える |
 | `js/models.js` `js/world.js` `js/dust.js` | 牛・そり・乗り手、草地、砂ぼこり |
+| `assets/` | 牛・乗り手の形と、地面・空・観客などの画像。すべて `tools/` で作った自作（外部素材なし） |
 | `js/i18n.js` | 20言語の文言 |
 | `js/main.js` | 進行、カメラ、画面 |
 | `lib/` | three.js r170（MIT） |
 
-数値を変えたら、自動操作で所要時間の目安を確かめます。
+数値を変えたら、自動操作でレースごとの突破率と所要時間を確かめます。
 
 ```bash
 node tools/bots.mjs
 ```
 
 `?lang=hi` のように付けると言語を指定して開けます。
+
+牛や乗り手の形、画像を作り直すとき（`pip install numpy scipy pillow scikit-image fast-simplification` が必要）：
+
+```bash
+python3 tools/sculpt.py
+```
+
+```bash
+python3 tools/paint.py
+```

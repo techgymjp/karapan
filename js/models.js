@@ -1,135 +1,129 @@
-// 2頭の牛、木のそり、乗り手。
+// 2頭の牛、木のそり、乗り手。体の形は tools/sculpt.py が作った assets/team.bin を読む。
 import * as THREE from '../lib/three.module.min.js';
 import { loft, bake, box, ball } from './geo.js';
 import { BEATS } from './sim.js';
 
-const GOLD = 0xf2b632, RED = 0xc9252d, DARK = 0x2a1c16, HORN = 0xe9dcc0, WOOD = 0x8a5a30, WOOD2 = 0x6d4423;
-const COATS = [
-  { main: 0xa4552a, belly: 0xc98a55, leg: 0xf0dfc4, muzzle: 0xefd9bd }, // 赤茶
-  { main: 0xe6d7bd, belly: 0xf6eddc, leg: 0xd8c4a2, muzzle: 0x6a5348 }, // 生成り
-];
+const GOLD = 0xd9a030, RED = 0x9e1f22, TAU = Math.PI * 2;
 export const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const TAU = Math.PI * 2;
+const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8a7a60 });
+const TYPES = { i2: Int16Array, i1: Int8Array, u2: Uint16Array, u1: Uint8Array, f4: Float32Array };
+let data = null;
 
-function bullGeos(C) {
-  const spine = [[0, 1.12, 0.95, 0.09, 0.12], [0, 1.1, 0.88, 0.23, 0.25], [0, 1.08, 0.66, 0.31, 0.34], [0, 1.02, 0.3, 0.32, 0.34],
-    [0, 1.0, -0.1, 0.35, 0.37], [0, 1.06, -0.45, 0.34, 0.41], [0, 1.13, -0.7, 0.27, 0.36], [0, 1.2, -0.88, 0.17, 0.25]];
-  const cloth = spine.slice(2, 6).map(([x, y, z, a, b]) => [x, y, z * 0.92 + 0.06, a * 1.07, b * 1.07]);
-  const body = bake([
-    [loft(spine, 14), (x, y) => (y < 0.82 ? C.belly : C.main)],
-    [ball(1, 10, 8), C.main, { p: [0, 1.44, -0.45], s: [0.13, 0.15, 0.25] }],
-    [loft(cloth, 10, [0.35, Math.PI - 0.35]), RED],
-    [loft(cloth.map(([x, y, z, a, b]) => [x, y, z, a * 1.015, b * 1.015]), 3, [0.33, 0.52]), GOLD],
-    [loft(cloth.map(([x, y, z, a, b]) => [x, y, z, a * 1.015, b * 1.015]), 3, [Math.PI - 0.52, Math.PI - 0.33]), GOLD],
-    [new THREE.TorusGeometry(0.3, 0.05, 6, 16), RED, { p: [0, 1.17, -0.77], r: [-0.25, 0, 0], s: [0.86, 1.12, 1] }],
-    ...[-0.16, 0, 0.16].map((x) => [ball(0.055, 7, 6), GOLD, { p: [x, 0.83 + Math.abs(x) * 0.35, -0.83] }]),
-  ]);
-  const horn = (s) => loft([[s * 0.08, 0.41, -0.42, 0.045], [s * 0.2, 0.47, -0.42, 0.04], [s * 0.28, 0.6, -0.45, 0.027], [s * 0.27, 0.73, -0.5, 0.008]], 7);
-  const head = bake([
-    [loft([[0, -0.03, 0.08, 0.2, 0.29], [0, 0.1, -0.2, 0.15, 0.22], [0, 0.23, -0.4, 0.12, 0.16]], 10), (x, y) => (y < -0.05 ? C.belly : C.main)],
-    [loft([[0, 0.34, -0.33, 0.08, 0.08], [0, 0.32, -0.43, 0.135, 0.14], [0, 0.25, -0.6, 0.12, 0.125], [0, 0.15, -0.78, 0.085, 0.095], [0, 0.1, -0.9, 0.095, 0.085], [0, 0.085, -0.95, 0.06, 0.05]], 10),
-      (x, y, z) => (z < -0.76 ? C.muzzle : C.main)],
-    [horn(1), HORN], [horn(-1), HORN],
-    ...[1, -1].flatMap((s) => [
-      [ball(0.05, 7, 6), RED, { p: [s * 0.275, 0.7, -0.49] }], [ball(0.03, 6, 5), GOLD, { p: [s * 0.27, 0.76, -0.5] }],
-      [loft([[s * 0.1, 0.33, -0.4, 0.03, 0.03], [s * 0.22, 0.32, -0.38, 0.03, 0.06], [s * 0.33, 0.27, -0.36, 0.006, 0.01]], 6), C.main],
-      [ball(0.027, 7, 6), DARK, { p: [s * 0.118, 0.31, -0.56] }], [ball(0.015, 5, 4), DARK, { p: [s * 0.06, 0.11, -0.95] }],
-    ]),
-    [box(0.15, 0.17, 0.02), GOLD, { p: [0, 0.4, -0.555], r: [0.55, 0, 0] }], [ball(0.035, 7, 6), RED, { p: [0, 0.41, -0.575] }],
-    [new THREE.TorusGeometry(0.105, 0.014, 5, 12), RED, { p: [0, 0.165, -0.75], r: [-0.3, 0, 0] }],
-  ]);
-  const legCol = (x, y) => (y < -0.36 ? DARK : C.leg);
-  const lower = bake([[loft([[0, 0.05, 0, 0.055], [0, -0.05, 0, 0.055], [0, -0.3, 0, 0.042], [0, -0.355, 0, 0.055], [0, -0.365, 0, 0.06], [0, -0.44, -0.015, 0.072]], 8), legCol]]);
-  const fore = bake([[loft([[0, 0.2, 0, 0.1, 0.17], [0, 0, 0, 0.1, 0.14], [0, -0.25, 0, 0.07, 0.08], [0, -0.42, 0, 0.058]], 8), C.main]]);
-  const hind = bake([[loft([[0, 0.24, 0.02, 0.1, 0.2], [0, 0, 0, 0.12, 0.2], [0, -0.22, 0.02, 0.08, 0.11], [0, -0.42, 0.02, 0.058]], 8), C.main]]);
-  const tail = bake([[loft([[0, 0, 0, 0.03], [0, -0.3, 0.05, 0.022], [0, -0.58, 0.04, 0.018]], 5), C.main], [ball(1, 7, 6), DARK, { p: [0, -0.66, 0.04], s: [0.05, 0.13, 0.05] }]]);
-  return { body, head, lower, fore, hind, tail };
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
+export function readTeam(buf) {
+  const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+  const get = (k) => { const [t, o, len] = head[k]; return new TYPES[t](buf.slice(4 + n + o, 4 + n + o + len * TYPES[t].BYTES_PER_ELEMENT)); };
+  const geo = (k, ci) => {
+    const g = new THREE.BufferGeometry(), p = get(k + '.pos'), f = new Float32Array(p.length);
+    for (let i = 0; i < p.length; i++) f[i] = p[i] / 10000;
+    const c = get(k + '.c' + ci), col = new Float32Array(c.length); for (let i = 0; i < c.length; i++) col[i] = (c[i] / 255) ** 2.2;
+    g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get(k + '.nor'), 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(get(k + '.uv'), 2));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(get(k + '.si'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(get(k + '.sw'), 4, true));
+    g.setIndex(new THREE.BufferAttribute(get(k + '.idx'), 1)); return g;
+  };
+  const R = Math.random;
+  const fur = canvasTex(256, 256, (g) => {
+    g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 5200; i++) { const v = 170 + R() * 85 | 0, x = R() * 256, y = R() * 256, l = 5 + R() * 12; g.strokeStyle = `rgba(${v},${v},${v},.5)`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + 1 + R() * 3); g.stroke(); }
+  });
+  const stripe = canvasTex(64, 64, (g) => { // 左半分は白（影響なし）、右半分は赤白のしま
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#a3262a'; g.fillRect(32, 0, 32, 30);
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(60,30,20,${R() * 0.12})`; g.fillRect(32 + R() * 32, R() * 64, 1, 3); }
+  });
+  data = {
+    bull: [geo('bull', 0), geo('bull', 1)], rider: geo('rider', 0), bones: { bull: head['bull.bones'], rider: head['rider.bones'] },
+    furMat: new THREE.MeshPhongMaterial({ vertexColors: true, map: fur, shininess: 22, specular: 0x33281c }),
+    cloth: new THREE.MeshLambertMaterial({ vertexColors: true, map: stripe }),
+  };
+}
+function skinned(kind, geo, m) {
+  const mesh = new THREE.SkinnedMesh(geo, m), bones = [], by = {};
+  for (const [name, par, p] of data.bones[kind]) {
+    const b = new THREE.Bone(), q = par < 0 ? [0, 0, 0] : data.bones[kind][par][2]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    (par < 0 ? mesh : bones[par]).add(b); bones.push(b); by[name] = b; b.userData.rest = p;
+  }
+  mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones)); mesh.frustumCulled = false; mesh.castShadow = true;
+  return { mesh, by };
+}
+const attach = (bone, parts, m = mat) => { const o = new THREE.Mesh(bake(parts), m), r = bone.userData.rest; o.position.set(-r[0], -r[1], -r[2]); o.castShadow = true; bone.add(o); return o; };
 
-const sets = COATS.map(bullGeos);
-// 脚：[横, 前後, 後ろ脚か, 着地の位置]。着地は足音 BEATS と一致させる
-const LEGS = [[-0.17, 0.62, 1, BEATS[0]], [0.17, 0.62, 1, BEATS[1]], [-0.17, -0.55, 0, BEATS[1]], [0.17, -0.55, 0, BEATS[2]]];
+const LEGS = [['hL', BEATS[0], 1], ['hR', BEATS[1], 1], ['fL', BEATS[1], 0], ['fR', BEATS[2], 0]]; // 着地は足音と一致
 
 export class BullModel {
   constructor(coat) {
-    this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner);
-    this.body = new THREE.Mesh(sets[coat].body, mat); this.inner.add(this.body);
-    this.head = new THREE.Mesh(sets[coat].head, mat); this.head.position.set(0, 1.2, -0.8); this.inner.add(this.head);
-    this.tail = new THREE.Mesh(sets[coat].tail, mat); this.tail.position.set(0, 1.2, 0.93); this.inner.add(this.tail);
-    this.legs = LEGS.map(([x, z, hind, at]) => {
-      const up = new THREE.Mesh(sets[coat][hind ? 'hind' : 'fore'], mat), lo = new THREE.Mesh(sets[coat].lower, mat);
-      up.position.set(x, 0.85, z); lo.position.set(0, -0.42, hind ? 0.02 : 0); up.add(lo); this.inner.add(up);
-      return { up, lo, hind, at };
-    });
-    this.head.rotation.order = 'YXZ';
+    this.root = new THREE.Group(); const s = skinned('bull', data.bull[coat], data.furMat); this.mesh = s.mesh; this.b = s.by; this.root.add(s.mesh);
+    this.b.head.rotation.order = this.b.neck.rotation.order = 'YXZ';
+    // 頭飾り、角の先、目、首の鈴
+    attach(this.b.head, [
+      ...[-1, 1].flatMap((k) => [[ball(0.024, 9, 7), 0x0c0706, { p: [k * 0.098, 1.408, -1.372] }], [ball(0.021, 7, 6), GOLD, { p: [k * 0.222, 1.825, -1.297] }], [ball(0.034, 7, 6), RED, { p: [k * 0.224, 1.775, -1.27], s: [1, 0.8, 1] }]]),
+      [box(0.1, 0.13, 0.012), GOLD, { p: [0, 1.5, -1.365], r: [0.62, 0, 0] }], [ball(0.022, 8, 6), RED, { p: [0, 1.505, -1.375] }],
+      [loft([[-0.1, 1.55, -1.31, 0.014], [0, 1.575, -1.325, 0.016], [0.1, 1.55, -1.31, 0.014]], 5), RED],
+    ], shiny);
+    const ring = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; ring.push([ball(0.03, 6, 5), i % 4 ? RED : GOLD, { p: [Math.cos(a) * 0.168, 1.245 + Math.sin(a) * 0.215, -0.845 + Math.sin(a) * 0.1] }]); }
+    attach(this.b.neck, ring, shiny);
   }
-  setCoat(coat) {
-    const s = sets[coat];
-    this.body.geometry = s.body; this.head.geometry = s.head; this.tail.geometry = s.tail;
-    for (const l of this.legs) { l.up.geometry = l.hind ? s.hind : s.fore; l.lo.geometry = s.lower; }
-  }
-  // 走り。amp は脚の振りの大きさ
+  setCoat(c) { this.mesh.geometry = data.bull[c]; }
+  // 走り。後ろ脚は「ひざ」と「かかと」が逆向きに曲がる
   run(phase, amp, push, t) {
-    for (const l of this.legs) {
-      const a = (phase - l.at) * TAU;
-      l.up.rotation.x = (0.08 + 0.62 * Math.cos(a)) * amp;
-      l.lo.rotation.x = -Math.max(0, -Math.sin(a)) * 1.25 * amp - 0.05;
+    const B = this.b, w = (phase - 0.16) * TAU;
+    for (const [n, at, hind] of LEGS) {
+      const a = (phase - at) * TAU, c = Math.cos(a), up = Math.max(0, -Math.sin(a)), back = Math.max(0, Math.sin(a));
+      if (hind) {
+        B[n + 0].rotation.x = (0.12 + 0.68 * c) * amp + 0.25 * up * amp; B[n + 1].rotation.x = (-0.95 * up + 0.2 * back) * amp;
+        B[n + 2].rotation.x = (1.05 * up - 0.28 * back) * amp; B[n + 3].rotation.x = (-0.95 * up + 0.35 * back) * amp;
+      } else {
+        B[n + 0].rotation.x = (0.05 + 0.72 * c) * amp + 0.22 * up * amp; B[n + 1].rotation.x = -1.55 * up * amp; B[n + 2].rotation.x = (-0.9 * up + 0.4 * back) * amp;
+      }
     }
-    const w = (phase - 0.16) * TAU;
-    this.inner.position.y = 0.075 * amp * (0.5 - 0.5 * Math.cos(w));
-    this.inner.rotation.x = 0.075 * amp * Math.sin(w + 0.6);
-    this.head.rotation.set(-0.1 - 0.16 * amp * Math.sin(w) - push * 0.35, 0, 0);
-    this.tail.rotation.set(-0.3 - 0.45 * amp - 0.15 * Math.sin(w), 0, 0.2 * Math.sin(t * 5));
+    B.pelvis.position.y = 1.08 + 0.085 * amp * (0.5 - 0.5 * Math.cos(w)) - 0.03 * amp;
+    B.pelvis.rotation.x = 0.1 * amp * Math.sin(w + 0.7); B.chest.rotation.x = -0.15 * amp * Math.sin(w + 0.2);
+    B.neck.rotation.set(-0.1 + 0.13 * amp * Math.sin(w - 0.4) - push * 0.3, 0, 0); B.head.rotation.set(-0.04 + 0.12 * amp * Math.sin(w - 0.9) - push * 0.15, 0, 0);
+    B.tail1.rotation.set(-0.45 - 0.55 * amp - 0.12 * Math.sin(w), 0, 0.14 * Math.sin(t * 5)); B.tail2.rotation.set(0.25 * Math.sin(w - 1), 0, 0.2 * Math.sin(t * 5 - 1));
   }
   // 走る前のしぐさ。色ではなく動きで性格を伝える
   idle(kind, t, side) {
-    for (const l of this.legs) { l.up.rotation.x = 0; l.lo.rotation.x = -0.04; }
-    this.inner.rotation.x = 0;
+    const B = this.b; for (const [n, , h] of LEGS) for (let i = 0; i < (h ? 4 : 3); i++) B[n + i].rotation.x = 0;
+    B.pelvis.rotation.x = B.chest.rotation.x = 0;
     if (kind === 'hasty') {
-      const s = Math.max(0, Math.sin(t * 7.5)), f = this.legs[side ? 3 : 2];  // 前脚で土をかく
-      f.up.rotation.x = 0.15 + 0.6 * Math.sin(t * 7.5); f.lo.rotation.x = -0.9 * s - 0.1;
-      this.inner.position.y = 0.025 * Math.abs(Math.sin(t * 7.5));
-      this.head.rotation.set(-0.1 + 0.28 * Math.sin(t * 5.2), 0.14 * Math.sin(t * 9), 0);
-      this.tail.rotation.set(-0.3, 0, 0.9 * Math.sin(t * 9));
+      const s = Math.sin(t * 7.5), l = side ? 'fR' : 'fL', u = Math.max(0, Math.cos(t * 7.5)); // 前脚で土をかく
+      B[l + 0].rotation.x = 0.22 + 0.45 * s; B[l + 1].rotation.x = -0.25 - 0.95 * u; B[l + 2].rotation.x = -0.4 * u;
+      B.pelvis.position.y = 1.08 + 0.018 * Math.abs(s); B.chest.rotation.x = 0.03 * s;
+      B.neck.rotation.set(0.02 + 0.17 * Math.sin(t * 5.2), 0.08 * Math.sin(t * 8), 0); B.head.rotation.set(0.16 * Math.sin(t * 5.2 - 0.8), 0.12 * Math.sin(t * 9), 0);
+      B.tail1.rotation.set(-0.35, 0, 0.6 * Math.sin(t * 9)); B.tail2.rotation.set(-0.1, 0, 0.7 * Math.sin(t * 9 - 1));
     } else {
-      this.inner.position.y = 0.012 * Math.sin(t * 1.6);
-      const look = Math.sin(t * 0.9 + 0.4);                                    // ゆっくりよそ見
-      this.head.rotation.set(-0.42 + 0.1 * Math.sin(t * 1.3), (side ? -1 : 1) * 0.75 * look, 0.05 * Math.sin(t * 2.2));
-      this.tail.rotation.set(-0.08, 0, 0.16 * Math.sin(t * 1.4));
+      const look = Math.sin(t * 0.9 + 0.4) * (side ? -1 : 1); // ゆっくりよそ見
+      B.pelvis.position.y = 1.08 + 0.008 * Math.sin(t * 1.6);
+      B.neck.rotation.set(-0.42 + 0.06 * Math.sin(t * 1.3), 0.38 * look, 0); B.head.rotation.set(0.12, 0.4 * look, 0.04 * Math.sin(t * 5));
+      B.tail1.rotation.set(-0.05, 0, 0.12 * Math.sin(t * 1.4)); B.tail2.rotation.set(0, 0, 0.18 * Math.sin(t * 1.4 - 0.7));
     }
   }
 }
 
 export function makeRig() {
-  const g = new THREE.Group();
-  const yoke = new THREE.Mesh(bake([
-    [loft([[-1.36, 1.55, -0.95, 0.045], [-0.95, 1.51, -0.95, 0.06], [0, 1.56, -0.95, 0.065], [0.95, 1.51, -0.95, 0.06], [1.36, 1.55, -0.95, 0.045]], 7), WOOD],
-    ...[-1.36, 1.36].map((x) => [ball(0.075, 7, 6), GOLD, { p: [x, 1.55, -0.95] }]),
-    ...[-1.22, -0.68, 0.68, 1.22].map((x) => [loft([[x, 1.52, -0.95, 0.022], [x, 1.02, -0.92, 0.018]], 5), WOOD2]),
-  ]), mat);
-  const S = (s) => [loft([[s * 0.1, 1.5, -0.95, 0.04], [s * 0.16, 1.0, 0.2, 0.045], [s * 0.3, 0.34, 1.2, 0.05], [s * 0.42, 0.09, 1.75, 0.055], [s * 0.46, 0.07, 2.6, 0.05]], 7), WOOD];
-  const sled = new THREE.Mesh(bake([
-    S(1), S(-1),
-    ...[1.7, 1.95, 2.2, 2.45].map((z) => [box(1.0, 0.045, 0.2), WOOD2, { p: [0, 0.17, z] }]),
-    [loft([[-0.36, 0.2, 1.55, 0.03], [-0.3, 1.0, 1.5, 0.028]], 6), WOOD], [loft([[0.36, 0.2, 1.55, 0.03], [0.3, 1.0, 1.5, 0.028]], 6), WOOD],
-    [loft([[-0.42, 1.0, 1.5, 0.032], [0.42, 1.0, 1.5, 0.032]], 6), RED],
-    ...[-0.42, 0.42].map((x) => [ball(0.05, 7, 6), GOLD, { p: [x, 1.0, 1.5] }]),
-  ]), mat);
+  const g = new THREE.Group(), wood = (x, y, z) => (Math.sin(z * 37 + x * 90) + Math.sin(z * 11 + y * 60) > 0.5 ? 0x5a3d25 : 0x6b4a2d);
+  const bamboo = (x, y, z) => (((z * 2.6) % 1 + 1) % 1 < 0.08 ? 0x6d5a34 : 0xa88c52);
+  const line = (a, b, r1, r2, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, r1 + (r2 - r1) * u]; });
+  const M = (parts, m = mat) => { const o = new THREE.Mesh(bake(parts), m); o.castShadow = true; return o; };
+  const yoke = M([
+    [loft([[-1.4, 1.66, -0.95, 0.03], [-1.2, 1.575, -0.95, 0.045], [-0.95, 1.535, -0.95, 0.055], [-0.6, 1.59, -0.95, 0.055], [0, 1.62, -0.95, 0.06], [0.6, 1.59, -0.95, 0.055], [0.95, 1.535, -0.95, 0.055], [1.2, 1.575, -0.95, 0.045], [1.4, 1.66, -0.95, 0.03]], 9), 0x7a2a1c],
+    ...[-1.4, -0.45, 0.45, 1.4].map((x) => [ball(0.045, 8, 6), GOLD, { p: [x, Math.abs(x) > 1 ? 1.67 : 1.6, -0.95] }]),
+    ...[-1.2, -0.7, 0.7, 1.2].map((x) => [loft([[x, 1.6, -0.95, 0.016], [x, 1.02, -0.9, 0.013]], 6), 0x5a3d25]),
+  ]);
+  const P = (s) => [loft(line([s * 0.2, 1.57, -0.95], [s * 0.3, 0.12, 2.0], 0.04, 0.052), 8), bamboo];
+  const sled = M([
+    P(1), P(-1),
+    ...[-1, 1].map((s) => [loft([[s * 0.3, 0.2, 1.4, 0.035, 0.03], [s * 0.3, 0.06, 1.62, 0.04, 0.035], [s * 0.3, 0.035, 2.0, 0.04, 0.035], [s * 0.3, 0.035, 2.42, 0.035, 0.03]], 8), wood]),
+    ...[1.72, 1.87, 2.02, 2.17, 2.32].map((z, i) => [box(0.72, 0.03, 0.12), i % 2 ? 0x73502f : 0x644427, { p: [0, 0.1, z], r: [0, 0.02 * (i % 3 - 1), 0] }]),
+    ...[-1, 1].map((s) => [loft(line([s * 0.3, 0.45, 1.33], [s * 0.27, 0.99, 1.5], 0.024, 0.02, 4), 7), bamboo]), [loft(line([-0.36, 0.99, 1.5], [0.36, 0.99, 1.5], 0.022, 0.022, 4), 7), 0x7a2a1c],
+    ...[0, 0.6].map((z) => [loft(line([-0.27, 1.1 - z * 0.49, z], [0.27, 1.1 - z * 0.49, z], 0.024, 0.024, 3), 6), 0x8d7443]),
+    ...[-0.2, 0.2].flatMap((x) => [0, 1, 2].map((i) => [new THREE.TorusGeometry(0.055, 0.01, 5, 10), 0xc9b58a, { p: [x * (1 + 0.02 * i), 1.52 - i * 0.012, -0.86 + i * 0.03] }])),
+  ]);
   g.add(yoke, sled);
-
-  const SKIN = 0x9a6238, stripe = (x, y) => (Math.floor(y * 15) % 2 ? RED : 0xfff4e2);
-  const rider = new THREE.Group(); rider.position.set(0, 0.19, 1.95);
-  const torso = new THREE.Mesh(bake([
-    ...[-1, 1].map((s) => [loft([[s * 0.17, 0.04, 0.02, 0.055], [s * 0.17, 0.4, -0.06, 0.07], [s * 0.09, 0.78, 0.05, 0.1]], 8), (x, y) => (y < 0.16 ? SKIN : 0x231f2b)]),
-    ...[-1, 1].map((s) => [box(0.09, 0.05, 0.2), SKIN, { p: [s * 0.17, 0.02, -0.03] }]),
-    [loft([[0, 0.72, 0.05, 0.15, 0.11], [0, 0.8, 0.045, 0.155, 0.115], ...[0.87, 0.93, 1.0, 1.07, 1.13, 1.2].map((y, i) => [0, y, 0.03 - i * 0.012, 0.155 + i * 0.008, 0.11]), [0, 1.27, -0.04, 0.1, 0.08]], 12), stripe],
-    [loft([[0, 1.24, -0.04, 0.05], [0, 1.34, -0.05, 0.05]], 7), SKIN],
-    [ball(1, 12, 10), SKIN, { p: [0, 1.45, -0.06], s: [0.115, 0.14, 0.125] }],
-    [new THREE.CylinderGeometry(0.115, 0.13, 0.1, 12), RED, { p: [0, 1.53, -0.05] }], [new THREE.TorusGeometry(0.122, 0.022, 6, 14), GOLD, { p: [0, 1.5, -0.055], r: [1.57, 0, 0] }],
-    [loft([[0.03, 1.5, 0.08, 0.03], [0.07, 1.38, 0.15, 0.035, 0.012]], 5), RED],
-  ]), mat);
-  const arm = bake([[loft([[0, 0, 0, 0.06], [0, -0.16, 0, 0.055]], 7), stripe], [loft([[0, -0.15, 0, 0.042], [0, -0.42, 0, 0.034]], 7), SKIN], [ball(0.05, 7, 6), SKIN, { p: [0, -0.46, 0] }]]);
-  const arms = [-1, 1].map((s) => { const m = new THREE.Mesh(arm, mat); m.position.set(s * 0.2, 1.2, -0.03); m.rotation.order = 'YXZ'; rider.add(m); return m; });
-  rider.add(torso); g.add(rider);
-  return { root: g, yoke, sled, rider, arms };
+  const s = skinned('rider', data.rider, data.cloth), rider = new THREE.Group(); rider.position.set(0, 0.115, 1.98); rider.add(s.mesh); g.add(rider);
+  for (const n of ['L0', 'R0']) s.by[n].rotation.order = 'YXZ';
+  return { root: g, yoke, sled, rider, b: s.by };
 }

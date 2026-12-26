@@ -1,12 +1,12 @@
 // 自動操作で走らせて、所要時間と「そろった時間」の目安を見る： node tools/bots.mjs
 import { Race, STEP } from '../js/sim.js';
-const N = 300;
+const N = 200;
 // 反応の遅れを入れた人間らしい操作。gap が見えて（聞こえて）から lag 秒後に指が動く
 const human = (lag, th) => () => {
   const hist = []; let n = 0, k = 0; // n: 見立て違い
   return (r) => {
     hist.push([r.paceGap, r.x]); const [g, x] = hist[Math.max(0, hist.length - 1 - Math.round(lag / STEP))];
-    if (k++ % 40 === 0) n = (Math.random() - 0.5) * 0.36;
+    if (k++ % 40 === 0) n = (Math.random() - 0.5) * 0.44;
     const w = g + n + (Math.abs(x) > 1.6 ? 0.1 * Math.sign(x) : 0);
     return [w < th, w > -th];
   };
@@ -20,13 +20,16 @@ const bots = {
   'ふつう (0.28秒遅れ)': human(0.28, 0.08),
   '上手 (0.18秒遅れ)': human(0.18, 0.03),
 };
+const one = (mk, i, round) => {
+  const r = new Race(i % 2 ? ['hasty', 'calm'] : ['calm', 'hasty'], round), bot = mk();
+  while (!r.done) { const h = bot(r); r.hold(0, h[0]); r.hold(1, h[1]); r.step(); }
+  return r;
+};
+const med = (a) => (a.length ? a.sort((x, y) => x - y)[a.length >> 1].toFixed(1) : '-');
 for (const [name, mk] of Object.entries(bots)) {
-  const t = [], s = []; let stops = 0;
-  for (let i = 0; i < N; i++) {
-    const r = new Race(i % 2 ? ['hasty', 'calm'] : ['calm', 'hasty']), bot = mk();
-    while (!r.done && r.time < 90) { const h = bot(r); r.hold(0, h[0]); r.hold(1, h[1]); r.step(); }
-    t.push(r.time); s.push(r.syncTotal); stops += r.stops;
+  console.log(name);
+  for (const round of [0, 2, 4, 6, 9]) {
+    const R = Array.from({ length: N }, (_, i) => one(mk, i, round)), win = R.filter((r) => !r.lost), pc = (f) => Math.round(R.filter(f).length / N * 100) + '%';
+    console.log(`  第${round + 1}走: 突破 ${pc((r) => !r.lost)}  コース外 ${pc((r) => r.lost === 'edge')}  時間切れ ${pc((r) => r.lost === 'time')}  タイム ${med(win.map((r) => r.time))}秒  そろい ${med(R.map((r) => r.syncTotal))}秒`);
   }
-  const q = (a, p) => a.sort((x, y) => x - y)[Math.floor(p * (N - 1))].toFixed(1);
-  console.log(`${name}: タイム ${q(t, .5)}秒 (${q(t, .1)}〜${q(t, .9)})  そろい ${q(s, .5)}秒 (${q(s, .1)}〜${q(s, .9)})  端で停止 ${(stops / N).toFixed(2)}回`);
 }
