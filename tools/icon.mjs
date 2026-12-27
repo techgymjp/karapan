@@ -31,7 +31,7 @@ for (const [d, n] of Object.entries({ ldpi: 36, mdpi: 48, hdpi: 72, xhdpi: 96, x
   await draw(dir + 'ic_launcher.png', n, n, svg(n, n, `<clipPath id="c"><rect x="-39" y="-40" width="78" height="78" rx="15"/></clipPath><g clip-path="url(#c)">${back}${front}</g>`, FULL), true);
   await draw(dir + 'ic_launcher_round.png', n, n, svg(n, n, `<clipPath id="c"><circle cx="0" cy="-1" r="39"/></clipPath><g clip-path="url(#c)">${back}<g transform="scale(.86)">${front}</g></g>`, FULL), true);
 }
-await draw(STORE + 'icon-512.png', 512, 512, svg(512, 512, back + front, FULL));
+await draw(STORE + 'play/icon-512.png', 512, 512, svg(512, 512, back + front, FULL));
 const splash = (w, h) => { const s = Math.min(w, h) * 0.5; return `<div style="width:${w}px;height:${h}px;background:#c89b5c;display:grid;place-items:center"><div style="border-radius:22%;overflow:hidden;width:${s}px;height:${s}px">${svg(s, s, back + front, FULL)}</div></div>`; };
 const SIZE = { ldpi: [320, 240], mdpi: [480, 320], hdpi: [800, 480], xhdpi: [1280, 720], xxhdpi: [1600, 960], xxxhdpi: [1920, 1280] };
 await draw(RES + 'drawable/splash.png', 480, 320, splash(480, 320));
