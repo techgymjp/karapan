@@ -65,7 +65,7 @@ python3 tools/paint.py
 - バナー：タイトル、遊び方、一時停止、結果の画面だけ。走っている間は出さない
 - 全画面広告：走り始め、タイトルへ戻るとき、一時停止からの再開、次のレースのたび
 - リワード広告：負けたレースを同じ組、同じ相手でやり直す（1回の挑戦で5回まで。「今日の2頭」と挑戦状では使えない）。使った回数は結果とシェア文に出る
-- 本番の広告 ID は `js/ads.js` の `production` と `android/app/src/main/res/values/strings.xml` の `admob_app_id` に入れる（今は空とテスト用）
+- 本番の広告 ID は `js/ads.js` の `production` と `android/app/src/main/res/values/strings.xml` の `admob_app_id` に入れてある（空の種類は出ない）
 - アイコンと起動画面は `node tools/icon.mjs`、ストア用の画像は `node tools/shots.mjs` で作る
 
 ## ライセンス
