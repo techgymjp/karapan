@@ -1,11 +1,11 @@
 // Google AdMob の広告（アプリのときだけ動く。Web 版では何もしない）。構成は techgymjp/jackal の ads.js と同じ
 import './ads-config.js';
 
-// 空の種類は本番ビルド（ストア用）では出さない。AdMob に登録したら production に ID を入れる
+// 空の種類は本番ビルド（ストア用）では出さない
 const UNITS = {
   // Google 公式のテスト用広告ユニット
   test: { inter: 'ca-app-pub-3940256099942544/1033173712', reward: 'ca-app-pub-3940256099942544/5224354917', banner: 'ca-app-pub-3940256099942544/6300978111' },
-  production: { inter: 'ca-app-pub-6411535997477460/3923258391', reward: '', banner: 'ca-app-pub-6411535997477460/9944218752' },
+  production: { inter: 'ca-app-pub-6411535997477460/3923258391', reward: 'ca-app-pub-6411535997477460/3434650720', banner: 'ca-app-pub-6411535997477460/9944218752' },
 };
 const RETRY_MS = 20000; // 読み込みに失敗したら少し待って再挑戦する
 const cap = window.Capacitor;
