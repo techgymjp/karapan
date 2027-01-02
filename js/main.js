@@ -418,6 +418,7 @@ addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && app.
 
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) { if (paused) resume(); else pause(); } });
 // アプリ：戻るボタン、バージョン、プライバシーポリシー、広告の設定
+$('gplay').hidden = NATIVE; // Google Play へのリンクは Web 版だけ
 if (NATIVE) {
   app.dataset.native = 1;
   plugin('App')?.addListener('backButton', () => {

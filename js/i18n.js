@@ -1,6 +1,6 @@
 // 20言語。順番は KEYS と同じ。{t}=タイム {s}=足並みがそろった時間 {n}=秒数
 const KEYS = ['name', 'title', 'load', 'start', 'how', 'back', 'h1', 'h2', 'h3', 'h4', 'h5', 'pc', 'time', 'sync', 'sec', 'again', 'share', 'home', 'copied', 'msg', 'h6', 'round', 'win', 'next', 'edge', 'late', 'won', 'best', 'mud', 'h7', 'deco', 'cloth', 'horn', 'bell', 'got', 'wins', 'h8', 'save', 'hill', 'fest', 'daily', 'dcome', 'dmsg', 'h9', 'h10', 'duo', 'sideL', 'sideR', 'h11', 'duomsg',
-  'vhead', 'vbody', 'vgo', 'vs', 'cwin', 'clate', 'ctime', 'csend', 'cmsg', 'h12', 'pause', 'resume', 'redoq', 'redob', 'redos', 'skip', 'privacy', 'adset'];
+  'vhead', 'vbody', 'vgo', 'vs', 'cwin', 'clate', 'ctime', 'csend', 'cmsg', 'h12', 'pause', 'resume', 'redoq', 'redob', 'redos', 'skip', 'privacy', 'adset', 'gplay'];
 const L = {
   ja: [
     '日本語', '牛レース', '読み込み中…', 'はじめる',
@@ -19,6 +19,7 @@ const L = {
     '挑戦状が届いた！', '同じ2頭で走り、この記録より先にゴールしよう。', '挑戦する', '挑戦状', '挑戦に勝った！', 'あと{s}！', '相手の記録', '挑戦状を送る',
     '牛レースの挑戦状：{s}を抜ける？同じ2頭で勝負！', '「今日の2頭」でゴールすると、友だちに挑戦状を送れる。届いた人は同じ2頭で、隣のレーンを走るその記録に挑む。何度でも走れるが、その日の挑戦状なら、最初の1回が「今日の2頭」の記録になる。',
     '一時停止', 'つづける', 'このレースをやり直す？', '広告を見てやり直す', 'やり直し{n}回', '結果を見る', 'プライバシーポリシー', '広告の設定',
+    'Android版（Google Play）',
   ],
   en: [
     'English', 'Bullock Cart Race', 'Loading…', 'Start',
@@ -37,6 +38,7 @@ const L = {
     'You’ve been challenged!', 'Race the same two bulls and finish ahead of this time.', 'Accept', 'Challenge', 'Challenge won!', '{s} behind!', 'Time to beat', 'Send a challenge',
     'Bullock Cart Race challenge: can you beat {s}? Same two bulls!', 'Finish “Today’s pair” and you can send a friend a challenge. They race the same two bulls against your time in the next lane, as often as they like. With a challenge from the same day, the first run counts as their “Today’s pair” run.',
     'Paused', 'Resume', 'Run this race again?', 'Watch an ad to retry', 'Retries: {n}', 'See the result', 'Privacy policy', 'Ad settings',
+    'Android app (Google Play)',
   ],
   es: [
     'Español', 'Carrera de Bueyes', 'Cargando…', 'Empezar',
@@ -55,6 +57,7 @@ const L = {
     '¡Te han retado!', 'Corre con los mismos dos bueyes y llega antes que este tiempo.', 'Aceptar', 'Reto', '¡Reto ganado!', '¡Por {s}!', 'Tiempo a batir', 'Enviar un reto',
     'Reto de Carrera de Bueyes: ¿puedes bajar de {s}? ¡Con los mismos dos bueyes!', 'Al terminar la «Pareja del día» puedes retar a un amigo. Correrá con los mismos dos bueyes contra tu tiempo en el carril de al lado, tantas veces como quiera. Si el reto es de ese mismo día, su primera carrera cuenta como su «Pareja del día».',
     'En pausa', 'Continuar', '¿Repetir esta carrera?', 'Ver un anuncio y repetir', 'Repeticiones: {n}', 'Ver el resultado', 'Política de privacidad', 'Ajustes de anuncios',
+    'App para Android (Google Play)',
   ],
   pt: [
     'Português', 'Corrida de Bois', 'Carregando…', 'Começar',
@@ -73,6 +76,7 @@ const L = {
     'Você foi desafiado!', 'Corra com os mesmos dois bois e chegue antes deste tempo.', 'Aceitar', 'Desafio', 'Desafio vencido!', 'Faltou {s}!', 'Tempo a bater', 'Enviar desafio',
     'Desafio da Corrida de Bois: você consegue bater {s}? Com os mesmos dois bois!', 'Ao terminar a “Dupla do dia”, você pode desafiar um amigo. Ele corre com os mesmos dois bois contra o seu tempo na raia ao lado, quantas vezes quiser. Se o desafio for do mesmo dia, a primeira corrida vale como a “Dupla do dia” dele.',
     'Em pausa', 'Continuar', 'Repetir esta corrida?', 'Ver um anúncio e repetir', 'Repetições: {n}', 'Ver o resultado', 'Política de privacidade', 'Configurações de anúncios',
+    'App para Android (Google Play)',
   ],
   de: [
     'Deutsch', 'Ochsenrennen', 'Wird geladen…', 'Start',
@@ -91,6 +95,7 @@ const L = {
     'Du wurdest herausgefordert!', 'Lauf mit denselben zwei Ochsen und sei schneller als diese Zeit.', 'Annehmen', 'Herausforderung', 'Herausforderung gewonnen!', '{s} zu langsam!', 'Zeit zu schlagen', 'Herausfordern',
     'Ochsenrennen-Herausforderung: Schaffst du es unter {s}? Mit denselben zwei Ochsen!', 'Nach dem „Gespann des Tages“ kannst du Freunde herausfordern. Sie laufen mit denselben zwei Ochsen gegen deine Zeit auf der Nachbarbahn, so oft sie wollen. Stammt die Herausforderung vom selben Tag, zählt ihr erster Lauf als ihr „Gespann des Tages“.',
     'Pause', 'Weiter', 'Dieses Rennen wiederholen?', 'Werbung ansehen und wiederholen', 'Wiederholungen: {n}', 'Zum Ergebnis', 'Datenschutzerklärung', 'Werbeeinstellungen',
+    'Android-App (Google Play)',
   ],
   fr: [
     'Français', 'Course de Bœufs', 'Chargement…', 'Commencer',
@@ -109,6 +114,7 @@ const L = {
     'On te lance un défi !', 'Cours avec les deux mêmes bœufs et arrive avant ce temps.', 'Relever', 'Défi', 'Défi gagné !', 'À {s} près !', 'Temps à battre', 'Envoyer un défi',
     'Défi Course de Bœufs : peux-tu battre {s} ? Avec les deux mêmes bœufs !', 'Après le « Duo du jour », tu peux défier un ami. Il court avec les deux mêmes bœufs contre ton temps, dans le couloir voisin, autant de fois qu’il veut. Si le défi date du même jour, sa première course compte comme son « Duo du jour ».',
     'Pause', 'Reprendre', 'Refaire cette course ?', 'Voir une pub et refaire', 'Courses refaites : {n}', 'Voir le résultat', 'Politique de confidentialité', 'Réglages des publicités',
+    'Appli Android (Google Play)',
   ],
   it: [
     'Italiano', 'Corsa dei Buoi', 'Caricamento…', 'Inizia',
@@ -127,6 +133,7 @@ const L = {
     'Ti hanno sfidato!', 'Corri con gli stessi due buoi e arriva prima di questo tempo.', 'Accetta', 'Sfida', 'Sfida vinta!', 'Per {s}!', 'Tempo da battere', 'Invia una sfida',
     'Sfida Corsa dei Buoi: riesci a battere {s}? Con gli stessi due buoi!', 'Dopo la “Coppia del giorno” puoi sfidare un amico. Correrà con gli stessi due buoi contro il tuo tempo nella corsia accanto, quante volte vuole. Se la sfida è dello stesso giorno, la prima corsa vale come la sua “Coppia del giorno”.',
     'In pausa', 'Riprendi', 'Ripetere questa corsa?', 'Guarda un annuncio e ripeti', 'Ripetizioni: {n}', 'Vedi il risultato', 'Informativa sulla privacy', 'Impostazioni annunci',
+    'App Android (Google Play)',
   ],
   ko: [
     '한국어', '황소 레이스', '불러오는 중…', '시작',
@@ -145,6 +152,7 @@ const L = {
     '도전장이 도착했습니다!', '같은 두 마리로 달려 이 기록보다 먼저 골인하세요.', '도전하기', '도전장', '도전 성공!', '{s} 차이!', '상대 기록', '도전장 보내기',
     '황소 레이스 도전장: {s}, 깰 수 있을까? 같은 두 마리로 승부!', '‘오늘의 두 마리’에서 골인하면 친구에게 도전장을 보낼 수 있습니다. 받은 사람은 같은 두 마리로, 옆 레인을 달리는 그 기록에 도전합니다. 몇 번이든 달릴 수 있지만, 그날의 도전장이라면 첫 번째 기록이 ‘오늘의 두 마리’ 기록이 됩니다.',
     '일시 정지', '계속하기', '이 레이스를 다시 할까요?', '광고 보고 다시 하기', '다시 하기 {n}회', '결과 보기', '개인정보처리방침', '광고 설정',
+    'Android 앱 (Google Play)',
   ],
   'zh-TW': [
     '繁體中文', '雙牛競速', '載入中…', '開始',
@@ -163,6 +171,7 @@ const L = {
     '收到挑戰書！', '用同樣的兩頭牛，比這個紀錄更早抵達終點吧。', '接受挑戰', '挑戰書', '挑戰成功！', '只差 {s}！', '對手的紀錄', '送出挑戰書',
     '雙牛競速挑戰書：你能贏過 {s} 嗎？用同樣的兩頭牛一決勝負！', '跑完「今日雙牛」後，可以向朋友送出挑戰書。收到的人用同樣的兩頭牛，挑戰在隔壁賽道奔跑的那個紀錄，想跑幾次都行。如果是當天的挑戰書，第一次的成績會成為「今日雙牛」的紀錄。',
     '暫停', '繼續', '要重跑這一場嗎？', '看廣告後重跑', '重跑 {n} 次', '查看結果', '隱私權政策', '廣告設定',
+    'Android 版（Google Play）',
   ],
   id: [
     'Bahasa Indonesia', 'Karapan Sapi', 'Memuat…', 'Mulai',
@@ -181,6 +190,7 @@ const L = {
     'Kamu ditantang!', 'Balapan dengan dua sapi yang sama dan finislah sebelum waktu ini.', 'Terima', 'Tantangan', 'Tantangan menang!', 'Kurang {s}!', 'Waktu lawan', 'Kirim tantangan',
     'Tantangan Karapan Sapi: bisa kalahkan {s}? Dengan dua sapi yang sama!', 'Setelah finis di “Pasangan hari ini”, kamu bisa mengirim tantangan ke teman. Temanmu memakai dua sapi yang sama melawan waktumu di lintasan sebelah, sesering yang ia mau. Kalau tantangannya dari hari yang sama, balapan pertama dihitung sebagai “Pasangan hari ini” miliknya.',
     'Jeda', 'Lanjutkan', 'Ulangi balapan ini?', 'Tonton iklan untuk mengulang', 'Mengulang: {n}', 'Lihat hasil', 'Kebijakan privasi', 'Setelan iklan',
+    'Aplikasi Android (Google Play)',
   ],
   ru: [
     'Русский', 'Гонки на быках', 'Загрузка…', 'Начать',
@@ -199,6 +209,7 @@ const L = {
     'Вам бросили вызов!', 'Бегите с теми же двумя быками и финишируйте быстрее этого времени.', 'Принять', 'Вызов', 'Вызов выигран!', 'Не хватило: {s}!', 'Время соперника', 'Бросить вызов',
     'Вызов в «Гонках на быках»: сможете быстрее, чем {s}? С теми же двумя быками!', 'После финиша в «Паре дня» можно бросить вызов другу. Он побежит с теми же двумя быками против вашего времени на соседней дорожке — сколько угодно раз. Если вызов брошен в тот же день, первый заезд засчитается ему как «Пара дня».',
     'Пауза', 'Продолжить', 'Повторить этот заезд?', 'Повторить за рекламу', 'Повторов: {n}', 'К результату', 'Политика конфиденциальности', 'Настройки рекламы',
+    'Приложение для Android (Google Play)',
   ],
   vi: [
     'Tiếng Việt', 'Đua Bò', 'Đang tải…', 'Bắt đầu',
@@ -217,6 +228,7 @@ const L = {
     'Bạn được thách đấu!', 'Đua với cùng hai con bò và về đích trước thời gian này.', 'Nhận lời', 'Thách đấu', 'Thắng thách đấu!', 'Còn thiếu {s}!', 'Thời gian đối thủ', 'Gửi lời thách đấu',
     'Thách đấu Đua Bò: bạn có vượt được {s} không? Cùng hai con bò này!', 'Về đích ở “Cặp bò hôm nay” là bạn có thể gửi lời thách đấu cho bạn bè. Người nhận đua với cùng hai con bò, chống lại thời gian của bạn ở làn bên cạnh, bao nhiêu lần cũng được. Nếu là lời thách đấu trong ngày, lượt đầu tiên sẽ tính là “Cặp bò hôm nay” của họ.',
     'Tạm dừng', 'Tiếp tục', 'Đua lại trận này?', 'Xem quảng cáo để đua lại', 'Đua lại: {n} lần', 'Xem kết quả', 'Chính sách quyền riêng tư', 'Cài đặt quảng cáo',
+    'Ứng dụng Android (Google Play)',
   ],
   tr: [
     'Türkçe', 'Öküz Yarışı', 'Yükleniyor…', 'Başla',
@@ -235,6 +247,7 @@ const L = {
     'Sana meydan okundu!', 'Aynı iki öküzle yarış ve bu süreden önce bitir.', 'Kabul et', 'Meydan okuma', 'Meydan okumayı kazandın!', '{s} geride!', 'Geçilecek süre', 'Meydan oku',
     'Öküz Yarışı meydan okuması: {s} süresini geçebilir misin? Aynı iki öküzle!', '“Günün çifti”ni bitirince bir arkadaşına meydan okuyabilirsin. O da aynı iki öküzle, yan kulvarda koşan senin sürene karşı istediği kadar yarışır. Meydan okuma aynı güne aitse ilk yarışı onun “Günün çifti” yarışı sayılır.',
     'Duraklatıldı', 'Devam et', 'Bu yarışı tekrarla?', 'Reklam izle, tekrarla', 'Tekrar: {n}', 'Sonucu gör', 'Gizlilik politikası', 'Reklam ayarları',
+    'Android uygulaması (Google Play)',
   ],
   th: [
     'ไทย', 'แข่งวัวคู่', 'กำลังโหลด…', 'เริ่ม',
@@ -253,6 +266,7 @@ const L = {
     'มีคำท้ามาถึงคุณ!', 'แข่งด้วยวัวสองตัวเดียวกัน แล้วเข้าเส้นชัยให้เร็วกว่าเวลานี้', 'รับคำท้า', 'คำท้า', 'ชนะคำท้า!', 'ช้าไป {s}!', 'เวลาของคู่แข่ง', 'ส่งคำท้า',
     'คำท้าแข่งวัวคู่: ทำเวลาดีกว่า {s} ได้ไหม? ใช้วัวสองตัวเดียวกัน!', 'เมื่อเข้าเส้นชัยใน “วัวคู่วันนี้” จะส่งคำท้าให้เพื่อนได้ เพื่อนจะใช้วัวสองตัวเดียวกันแข่งกับเวลาของคุณในลู่ข้าง ๆ กี่ครั้งก็ได้ ถ้าเป็นคำท้าของวันเดียวกัน ครั้งแรกจะนับเป็น “วัวคู่วันนี้” ของเพื่อน',
     'หยุดชั่วคราว', 'เล่นต่อ', 'แข่งสนามนี้ใหม่ไหม?', 'ดูโฆษณาเพื่อแข่งใหม่', 'แข่งใหม่ {n} ครั้ง', 'ดูผล', 'นโยบายความเป็นส่วนตัว', 'ตั้งค่าโฆษณา',
+    'แอป Android (Google Play)',
   ],
   ar: [
     'العربية', 'سباق الثيران', 'جارٍ التحميل…', 'ابدأ',
@@ -271,6 +285,7 @@ const L = {
     'وصلك تحدٍّ!', 'تسابق بالثورين نفسيهما واسبق هذا الزمن إلى خط النهاية.', 'أقبل التحدي', 'تحدٍّ', 'فزت بالتحدي!', 'بفارق {s}!', 'زمن الخصم', 'أرسل تحديًا',
     'تحدي سباق الثيران: هل تستطيع التغلب على {s}؟ بالثورين نفسيهما!', 'بعد إنهاء «ثورا اليوم» يمكنك إرسال تحدٍّ إلى صديق. يتسابق بالثورين نفسيهما ضد زمنك في المسار المجاور، كم مرة شاء. وإذا كان التحدي من اليوم نفسه فإن سباقه الأول يُحسب له في «ثورا اليوم».',
     'إيقاف مؤقت', 'متابعة', 'هل تعيد هذا السباق؟', 'شاهد إعلانًا لتعيد السباق', 'مرات الإعادة: {n}', 'عرض النتيجة', 'سياسة الخصوصية', 'إعدادات الإعلانات',
+    'تطبيق Android ‏(Google Play)',
   ],
   hi: [
     'हिन्दी', 'बैलगाड़ी रेस', 'लोड हो रहा है…', 'शुरू करें',
@@ -289,6 +304,7 @@ const L = {
     'आपको चुनौती मिली है!', 'उन्हीं दो बैलों के साथ दौड़ें और इस समय से पहले पहुँचें।', 'चुनौती लें', 'चुनौती', 'चुनौती जीत ली!', '{s} पीछे!', 'सामने वाले का समय', 'चुनौती भेजें',
     'बैलगाड़ी रेस की चुनौती: क्या आप {s} से बेहतर कर सकते हैं? वही दो बैल!', '“आज की जोड़ी” पूरी करने पर आप दोस्त को चुनौती भेज सकते हैं। दोस्त उन्हीं दो बैलों के साथ, बगल की लेन में दौड़ते आपके समय से मुक़ाबला करेगा, जितनी बार चाहे। चुनौती उसी दिन की हो, तो पहली दौड़ उसकी “आज की जोड़ी” मानी जाएगी।',
     'रुका हुआ', 'जारी रखें', 'यह रेस फिर से दौड़ें?', 'विज्ञापन देखकर फिर दौड़ें', 'फिर से दौड़े: {n}', 'नतीजा देखें', 'गोपनीयता नीति', 'विज्ञापन सेटिंग',
+    'Android ऐप (Google Play)',
   ],
   bn: [
     'বাংলা', 'গরুর দৌড়', 'লোড হচ্ছে…', 'শুরু',
@@ -307,6 +323,7 @@ const L = {
     'আপনাকে চ্যালেঞ্জ করা হয়েছে!', 'একই দুটি গরু নিয়ে দৌড়ে এই সময়ের আগে পৌঁছান।', 'চ্যালেঞ্জ নিন', 'চ্যালেঞ্জ', 'চ্যালেঞ্জ জিতেছেন!', '{s} পিছিয়ে!', 'প্রতিপক্ষের সময়', 'চ্যালেঞ্জ পাঠান',
     'গরুর দৌড়ের চ্যালেঞ্জ: {s}-এর চেয়ে ভালো করতে পারবেন? একই দুটি গরু!', '“আজকের জোড়া” শেষ করলে বন্ধুকে চ্যালেঞ্জ পাঠাতে পারবেন। বন্ধু একই দুটি গরু নিয়ে পাশের লেনে ছোটা আপনার সময়ের সঙ্গে যতবার খুশি পাল্লা দেবেন। চ্যালেঞ্জটি একই দিনের হলে প্রথম দৌড়টি তাঁর “আজকের জোড়া” হিসেবে ধরা হবে।',
     'বিরতি', 'চালিয়ে যান', 'এই দৌড়টি আবার দেবেন?', 'বিজ্ঞাপন দেখে আবার দৌড়ান', 'আবার দৌড়: {n} বার', 'ফল দেখুন', 'গোপনীয়তা নীতি', 'বিজ্ঞাপন সেটিংস',
+    'Android অ্যাপ (Google Play)',
   ],
   ur: [
     'اردو', 'بیلوں کی دوڑ', 'لوڈ ہو رہا ہے…', 'شروع کریں',
@@ -325,6 +342,7 @@ const L = {
     'آپ کو چیلنج ملا ہے!', 'انہی دو بیلوں کے ساتھ دوڑیں اور اس وقت سے پہلے پہنچیں۔', 'چیلنج قبول کریں', 'چیلنج', 'چیلنج جیت لیا!', '{s} پیچھے!', 'حریف کا وقت', 'چیلنج بھیجیں',
     'بیلوں کی دوڑ کا چیلنج: کیا آپ {s} سے بہتر کر سکتے ہیں؟ وہی دو بیل!', '”آج کی جوڑی“ مکمل کرنے پر آپ دوست کو چیلنج بھیج سکتے ہیں۔ دوست انہی دو بیلوں کے ساتھ، ساتھ والی لین میں دوڑتے آپ کے وقت سے جتنی بار چاہے مقابلہ کرے گا۔ چیلنج اسی دن کا ہو تو پہلی دوڑ اس کی ”آج کی جوڑی“ شمار ہوگی۔',
     'وقفہ', 'جاری رکھیں', 'یہ دوڑ دوبارہ دوڑیں؟', 'اشتہار دیکھ کر دوبارہ دوڑیں', 'دوبارہ دوڑ: {n}', 'نتیجہ دیکھیں', 'رازداری کی پالیسی', 'اشتہارات کی ترتیبات',
+    'Android ایپ (Google Play)',
   ],
   sw: [
     'Kiswahili', 'Mbio za Ng’ombe', 'Inapakia…', 'Anza',
@@ -343,6 +361,7 @@ const L = {
     'Umepewa changamoto!', 'Kimbia na ng’ombe wale wale wawili na ufike kabla ya muda huu.', 'Kubali', 'Changamoto', 'Umeshinda changamoto!', 'Umechelewa {s}!', 'Muda wa mpinzani', 'Tuma changamoto',
     'Changamoto ya Mbio za Ng’ombe: unaweza kushinda {s}? Ng’ombe wale wale wawili!', 'Ukimaliza “Jozi ya leo” unaweza kumtumia rafiki changamoto. Atakimbia na ng’ombe wale wale wawili akishindana na muda wako kwenye njia ya pembeni, mara nyingi apendavyo. Changamoto ikiwa ya siku hiyo hiyo, mbio zake za kwanza zitahesabiwa kuwa “Jozi ya leo” yake.',
     'Imesimamishwa', 'Endelea', 'Urudie mbio hizi?', 'Tazama tangazo urudie', 'Umerudia mara {n}', 'Ona matokeo', 'Sera ya faragha', 'Mipangilio ya matangazo',
+    'Programu ya Android (Google Play)',
   ],
   ta: [
     'தமிழ்', 'மாட்டு வண்டிப் பந்தயம்', 'ஏற்றுகிறது…', 'தொடங்கு',
@@ -361,6 +380,7 @@ const L = {
     'உங்களுக்கு ஒரு சவால்!', 'அதே இரண்டு காளைகளுடன் ஓடி, இந்த நேரத்துக்கு முன் எல்லையை அடையுங்கள்.', 'ஏற்கிறேன்', 'சவால்', 'சவாலில் வெற்றி!', '{s} பின்தங்கல்!', 'எதிரணியின் நேரம்', 'சவால் அனுப்பு',
     'மாட்டு வண்டிப் பந்தயச் சவால்: {s} நேரத்தை முந்த முடியுமா? அதே இரண்டு காளைகள்!', '“இன்றைய ஜோடி”யை முடித்தால் நண்பருக்குச் சவால் அனுப்பலாம். அவர் அதே இரண்டு காளைகளுடன், பக்கத்துப் பாதையில் ஓடும் உங்கள் நேரத்துடன் எத்தனை முறை வேண்டுமானாலும் போட்டியிடலாம். அதே நாளின் சவால் என்றால், முதல் ஓட்டம் அவருடைய “இன்றைய ஜோடி”யாகக் கணக்கிடப்படும்.',
     'இடைநிறுத்தம்', 'தொடர்', 'இந்தப் பந்தயத்தை மீண்டும் ஓடவா?', 'விளம்பரம் பார்த்து மீண்டும் ஓடு', 'மீண்டும் ஓடியது: {n}', 'முடிவைப் பார்', 'தனியுரிமைக் கொள்கை', 'விளம்பர அமைப்புகள்',
+    'Android செயலி (Google Play)',
   ],
 };
 
